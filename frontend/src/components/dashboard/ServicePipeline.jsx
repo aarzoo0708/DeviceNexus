@@ -1,12 +1,13 @@
+import { useAppData } from "../../contexts/DataContext";
 import { useNavigate } from "react-router";
-import { useSelector } from "react-redux";
 
 function ServicePipeline() {
+  const data = useAppData();
   const navigate = useNavigate();
 
-  const requests = useSelector((state) => state.serviceRequests || []);
-  const customers = useSelector((state) => state.customers || []);
-  const devices = useSelector((state) => state.devices || []);
+  const requests = data.serviceRequests;
+  const customers = data.customers;
+  const devices = data.devices;
 
   const statusCounts = ["New", "Assigned", "In Progress", "Resolved"].map((status) => ({
     label: status,

@@ -1,6 +1,6 @@
+import { useAppData } from "../../contexts/DataContext";
 import { useState, useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { useSelector } from "react-redux";
 import { FiMenu, FiSearch, FiBell, FiChevronDown, FiX } from "react-icons/fi";
 import { useAuth } from "../../contexts/AuthContext";
 import LoginModal from "../common/LoginModal/LoginModal";
@@ -57,18 +57,19 @@ const INITIAL_NOTIFICATIONS = [
 ];
 
 function Navbar({ onToggleSidebar }) {
+  const data = useAppData();
   const location = useLocation();
   const navigate = useNavigate();
 
   const { user, logout } = useAuth();
 
-  // Read data from Redux store for global omnisearch
-  const customers = useSelector((state) => state.customers);
-  const devices = useSelector((state) => state.devices);
-  const serviceRequests = useSelector((state) => state.serviceRequests);
-  const warranties = useSelector((state) => state.warranties);
-  const interactions = useSelector((state) => state.interactions);
-  const followUps = useSelector((state) => state.followUps);
+  // Read shared application data for global omnisearch
+  const customers = data.customers;
+  const devices = data.devices;
+  const serviceRequests = data.serviceRequests;
+  const warranties = data.warranties;
+  const interactions = data.interactions;
+  const followUps = data.followUps;
 
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
@@ -151,7 +152,7 @@ function Navbar({ onToggleSidebar }) {
 
   const query = searchQuery.trim().toLowerCase();
 
-  // Search across Redux business entities
+  // Search across business entities
   const searchResults = query
     ? [
         ...customers

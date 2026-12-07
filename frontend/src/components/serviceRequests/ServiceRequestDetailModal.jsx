@@ -1,11 +1,12 @@
-import { useSelector } from "react-redux";
+import { useAppData } from "../../contexts/DataContext";
 import { FiX } from "react-icons/fi";
 import Badge from "../common/Badge/Badge";
 import Button from "../common/Button/Button";
 
 function ServiceRequestDetailModal({ request, onClose, onStatusChange }) {
-  const customers = useSelector((state) => state.customers || []);
-  const devices = useSelector((state) => state.devices || []);
+  const data = useAppData();
+  const customers = data.customers;
+  const devices = data.devices;
 
   if (!request) return null;
 

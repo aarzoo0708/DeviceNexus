@@ -1,13 +1,14 @@
-import { useSelector } from "react-redux";
+import { useAppData } from "../../contexts/DataContext";
 import { useNavigate } from "react-router";
 import { FiX, FiRefreshCw, FiTool } from "react-icons/fi";
 import Badge from "../common/Badge/Badge";
 import Button from "../common/Button/Button";
 
 function WarrantyDetailModal({ warranty, onClose, onExtend }) {
+  const data = useAppData();
   const navigate = useNavigate();
-  const customers = useSelector((state) => state.customers || []);
-  const devices = useSelector((state) => state.devices || []);
+  const customers = data.customers;
+  const devices = data.devices;
 
   if (!warranty) return null;
 

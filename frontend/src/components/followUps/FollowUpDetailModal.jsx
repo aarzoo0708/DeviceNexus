@@ -1,5 +1,5 @@
+import { useAppData } from "../../contexts/DataContext";
 import { useState } from "react";
-import { useSelector } from "react-redux";
 import {
   FiX,
   FiCalendar,
@@ -19,9 +19,10 @@ function FollowUpDetailModal({
   onMarkCompleted,
   onOpenReschedule,
 }) {
+  const data = useAppData();
   const [completeNotes, setCompleteNotes] = useState("");
   const [isCompleting, setIsCompleting] = useState(false);
-  const customers = useSelector((state) => state.customers || []);
+  const customers = data.customers;
 
   if (!followUp) return null;
 

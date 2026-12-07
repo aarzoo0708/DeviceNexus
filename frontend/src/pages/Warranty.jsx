@@ -1,6 +1,6 @@
+import { useAppData } from "../contexts/DataContext";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
-import { useSelector, useDispatch } from "react-redux";
 import { FiPlus, FiShield } from "react-icons/fi";
 import PageHeader from "../components/common/PageHeader/PageHeader";
 import Button from "../components/common/Button/Button";
@@ -14,14 +14,13 @@ import {
   getWarrantyTableData,
   calculateWarrantyStatus,
 } from "../components/warranty/WarrantyTableConfig";
-import { addWarranty, extendWarranty } from "../store/slices/warrantiesSlice";
 
 function Warranty() {
+  const data = useAppData();
   const [searchParams] = useSearchParams();
-  const dispatch = useDispatch();
-  const warranties = useSelector((state) => state.warranties || []);
-  const customers = useSelector((state) => state.customers || []);
-  const devices = useSelector((state) => state.devices || []);
+    const warranties = data.warranties;
+  const customers = data.customers;
+  const devices = data.devices;
 
   const [searchQuery, setSearchQuery] = useState("");
   const [activeStatus, setActiveStatus] = useState("All");
@@ -38,7 +37,7 @@ function Warranty() {
     };
   });
 
-  // Keep selectedWarranty updated if Redux changes
+  // Keep selectedWarranty updated when data changes
   const activeSelectedWarranty = selectedWarranty
     ? processedWarranties.find((w) => w.id === selectedWarranty.id) || selectedWarranty
     : null;
@@ -84,13 +83,13 @@ function Warranty() {
 
   // Handler for adding a new warranty
   const handleRegisterWarranty = (newWarranty) => {
-    dispatch(addWarranty(newWarranty));
+    data.actions.addWarranty(newWarranty);
     setIsRegisterModalOpen(false);
   };
 
   // Handler for extending a warranty
   const handleExtendWarranty = (id) => {
-    dispatch(extendWarranty({ id, additionalYears: 1 }));
+    data.actions.extendWarranty({ id, additionalYears: 1 });
   };
 
   const tableData = getWarrantyTableData(

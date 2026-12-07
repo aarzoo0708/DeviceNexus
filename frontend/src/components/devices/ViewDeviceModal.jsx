@@ -1,4 +1,4 @@
-import { useSelector } from "react-redux";
+import { useAppData } from "../../contexts/DataContext";
 import { FiX, FiEdit2 } from "react-icons/fi";
 import Button from "../common/Button/Button";
 import Badge from "../common/Badge/Badge";
@@ -10,7 +10,8 @@ function ViewDeviceModal({
   getStatusBadgeVariant,
   getWarrantyBadgeVariant,
 }) {
-  const customers = useSelector((state) => state.customers || []);
+  const data = useAppData();
+  const customers = data.customers;
 
   if (!device) return null;
 

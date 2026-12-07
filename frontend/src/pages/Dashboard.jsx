@@ -1,5 +1,5 @@
+import { useAppData } from "../contexts/DataContext";
 import { useNavigate } from "react-router";
-import { useSelector } from "react-redux";
 import { FiUsers, FiCpu, FiZap, FiShield } from "react-icons/fi";
 import { useAuth } from "../contexts/AuthContext";
 import StatCard from "../components/dashboard/StatCard";
@@ -11,14 +11,15 @@ import QuickActions from "../components/dashboard/QuickActions";
 import { calculateWarrantyStatus } from "../components/warranty/WarrantyTableConfig";
 
 function Dashboard() {
+  const data = useAppData();
   const navigate = useNavigate();
   const { user } = useAuth();
 
-  // Read live business counts directly from Redux Toolkit store
-  const customers = useSelector((state) => state.customers || []);
-  const devices = useSelector((state) => state.devices || []);
-  const serviceRequests = useSelector((state) => state.serviceRequests || []);
-  const warranties = useSelector((state) => state.warranties || []);
+  // Read live business counts from shared application data
+  const customers = data.customers;
+  const devices = data.devices;
+  const serviceRequests = data.serviceRequests;
+  const warranties = data.warranties;
 
   const customerCount = customers.length;
   const deviceCount = devices.length;
@@ -44,7 +45,7 @@ function Dashboard() {
         </p>
       </div>
 
-      {/* 4 Interactive KPI Stat Cards derived from Redux */}
+      {/* 4 Interactive KPI Stat Cards derived from shared application data */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6">
         <StatCard
           title="TOTAL CUSTOMERS"

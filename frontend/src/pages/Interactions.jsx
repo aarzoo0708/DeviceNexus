@@ -1,7 +1,7 @@
+import { useAppData } from "../contexts/DataContext";
 import { validateText } from "../utils/validation";
 import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
-import { useSelector, useDispatch } from "react-redux";
 import {
   FiPlus,
   FiPhone,
@@ -16,16 +16,15 @@ import SearchInput from "../components/common/SearchInput/SearchInput";
 import Badge from "../components/common/Badge/Badge";
 import LogInteractionModal from "../components/interactions/LogInteractionModal";
 import InteractionDetailModal from "../components/interactions/InteractionDetailModal";
-import { addInteraction } from "../store/slices/interactionsSlice";
 
 const CHANNELS = ["All", "Phone Call", "WhatsApp", "Email", "Service Visit"];
 
 function Interactions() {
+  const data = useAppData();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const dispatch = useDispatch();
-  const interactions = useSelector((state) => state.interactions || []);
-  const customers = useSelector((state) => state.customers || []);
+    const interactions = data.interactions;
+  const customers = data.customers;
 
   const [searchQuery, setSearchQuery] = useState("");
   const [activeChannel, setActiveChannel] = useState("All");
@@ -121,7 +120,7 @@ function Interactions() {
       type: "Support",
     };
 
-    dispatch(addInteraction(newEntry));
+    data.actions.addInteraction(newEntry);
     setIsModalOpen(false);
     setFormErrors({});
     setFormData({

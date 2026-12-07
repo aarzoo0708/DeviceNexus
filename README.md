@@ -1,7 +1,7 @@
 # DeviceNexus
 
 A college project for managing customers, devices, service requests, warranties,
-interactions, and follow-ups. Built with React, JSX, React Router, Redux Toolkit,
+interactions, and follow-ups. Built with React, JSX, React Router, the Context API,
 Context, Tailwind CSS v4, and CSS Modules. Data is saved in browser localStorage.
 
 ## Run the project
@@ -18,13 +18,13 @@ Other commands: `npm run lint` checks code; `npm run build` creates the producti
 
 Read these files in this order:
 
-1. `frontend/src/main.jsx` starts React and connects Redux, the theme, and the user.
+1. `frontend/src/main.jsx` starts React and connects shared data, the theme, and the user.
 2. `frontend/src/router.jsx` lists every URL and its page.
 3. `frontend/src/components/layout/AppLayout.jsx` shows the sidebar, navbar, and current page.
 4. `frontend/src/pages/Customers.jsx` is a small example of a complete page.
 5. `frontend/src/pages/AddCustomer.jsx` shows form state, validation, and saving.
-6. `frontend/src/store/slices/customersSlice.js` shows how Redux changes a record.
-7. `frontend/src/store/store.js` connects the slices and saves changes to localStorage.
+6. `frontend/src/contexts/DataContext.jsx` manages shared business records.
+7. The data context saves shared records to localStorage.
 
 There is one entry point (`main.jsx`). Pages are loaded through the router.
 
@@ -56,12 +56,12 @@ Example: adding a customer.
 1. `AddCustomer.jsx` keeps typed values in `useState`.
 2. `CustomerForm.jsx` displays the fields and calls the supplied handlers.
 3. The page checks required values and dispatches `addCustomer(newCustomer)`.
-4. `customersSlice.js` adds the record to Redux.
-5. `store.js` automatically saves Redux data to localStorage.
-6. Pages using `useSelector` display the updated records.
+4. The data context adds the record to shared state.
+5. The data context saves changes to localStorage.
+6. Pages using the data context display the updated records.
 
 **useState** is for temporary page state: search text, form values, open dialogs.
-**Redux** is for shared business records: customers, devices, tickets, etc.
+**React Context** shares business records across pages and components.
 **Context** is for the active demo user and theme.
 **localStorage** keeps saved data after a refresh. There is no backend.
 

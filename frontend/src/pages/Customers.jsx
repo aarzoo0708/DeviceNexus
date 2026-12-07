@@ -1,6 +1,6 @@
+import { useAppData } from "../contexts/DataContext";
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import { useSelector } from "react-redux";
 import { FiUserPlus } from "react-icons/fi";
 import PageHeader from "../components/common/PageHeader/PageHeader";
 import Button from "../components/common/Button/Button";
@@ -9,12 +9,13 @@ import DataTable from "../components/common/DataTable/DataTable";
 import { columns, getCustomerTableData } from "../components/customers/CustomerTableConfig";
 
 function Customers() {
+  const data = useAppData();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
 
-  // Read customers and devices directly from Redux
-  const customers = useSelector((state) => state.customers || []);
-  const devices = useSelector((state) => state.devices || []);
+  // Read customers and devices from shared application data
+  const customers = data.customers;
+  const devices = data.devices;
 
   const filteredCustomers = customers.filter((customer) => {
     const query = searchQuery.toLowerCase().trim();

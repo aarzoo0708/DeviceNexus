@@ -1,13 +1,14 @@
+import { useAppData } from "../../contexts/DataContext";
 import { useNavigate } from "react-router";
-import { useSelector } from "react-redux";
 import { FiAlertTriangle, FiShield } from "react-icons/fi";
 import { calculateWarrantyStatus } from "../warranty/WarrantyTableConfig";
 
 function WarrantyAlert() {
+  const data = useAppData();
   const navigate = useNavigate();
 
-  const warranties = useSelector((state) => state.warranties || []);
-  const devices = useSelector((state) => state.devices || []);
+  const warranties = data.warranties;
+  const devices = data.devices;
 
   const processedWarranties = warranties.map((w) => ({
     ...w,

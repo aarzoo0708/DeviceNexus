@@ -1,6 +1,6 @@
+import { useAppData } from "../contexts/DataContext";
 import { useState, useEffect } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
-import { useSelector, useDispatch } from "react-redux";
 import { FiPlus, FiInbox } from "react-icons/fi";
 import PageHeader from "../components/common/PageHeader/PageHeader";
 import Button from "../components/common/Button/Button";
@@ -13,16 +13,12 @@ import {
   columns,
   getServiceRequestTableData,
 } from "../components/serviceRequests/ServiceRequestTableConfig";
-import {
-  addServiceRequest,
-  updateServiceRequestStatus,
-} from "../store/slices/serviceRequestsSlice";
 
 function ServiceRequests() {
-  const dispatch = useDispatch();
-  const requests = useSelector((state) => state.serviceRequests || []);
-  const customers = useSelector((state) => state.customers || []);
-  const devices = useSelector((state) => state.devices || []);
+  const data = useAppData();
+    const requests = data.serviceRequests;
+  const customers = data.customers;
+  const devices = data.devices;
 
   const location = useLocation();
   const navigate = useNavigate();
@@ -90,13 +86,13 @@ function ServiceRequests() {
 
   // Handler for adding a new service request
   const handleCreateRequest = (newReq) => {
-    dispatch(addServiceRequest(newReq));
+    data.actions.addServiceRequest(newReq);
     setIsCreateModalOpen(false);
   };
 
   // Handler for status update
   const handleStatusChange = (reqId, newStatus) => {
-    dispatch(updateServiceRequestStatus({ id: reqId, status: newStatus }));
+    data.actions.updateServiceRequestStatus({ id: reqId, status: newStatus });
   };
 
   const tableData = getServiceRequestTableData(

@@ -1,6 +1,6 @@
+import { useAppData } from "../contexts/DataContext";
 import { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { useSelector, useDispatch } from "react-redux";
 import { FiPlus, FiEye, FiEdit2, FiTrash2, FiAlertCircle } from "react-icons/fi";
 import PageHeader from "../components/common/PageHeader/PageHeader";
 import Button from "../components/common/Button/Button";
@@ -11,22 +11,16 @@ import Badge from "../components/common/Badge/Badge";
 import ViewDeviceModal from "../components/devices/ViewDeviceModal";
 import EditDeviceModal from "../components/devices/EditDeviceModal";
 import AddDeviceModal from "../components/devices/AddDeviceModal";
-import {
-  addDevice,
-  updateDevice,
-  deleteDevice,
-  retireDevice,
-} from "../store/slices/devicesSlice";
 
 function Devices() {
-  const dispatch = useDispatch();
-  const location = useLocation();
+  const data = useAppData();
+    const location = useLocation();
   const navigate = useNavigate();
 
-  // Redux store state
-  const devices = useSelector((state) => state.devices || []);
-  const customers = useSelector((state) => state.customers || []);
-  const serviceRequests = useSelector((state) => state.serviceRequests || []);
+  // Shared application state
+  const devices = data.devices;
+  const customers = data.customers;
+  const serviceRequests = data.serviceRequests;
 
   // Local filter states
   const [searchQuery, setSearchQuery] = useState("");
@@ -115,14 +109,14 @@ function Devices() {
       id: `DEV-${nextIdNumber}`,
     };
 
-    dispatch(addDevice(createdDevice));
+    data.actions.addDevice(createdDevice);
     setIsAddModalOpen(false);
     showNotification(`Device ${createdDevice.id} registered successfully.`);
   };
 
   // Edit Device Handler
   const handleEditDeviceSubmit = (updatedDeviceData) => {
-    dispatch(updateDevice(updatedDeviceData));
+    data.actions.updateDevice(updatedDeviceData);
     setEditingDevice(null);
     showNotification(`Device ${updatedDeviceData.id} updated successfully.`);
   };
@@ -139,12 +133,12 @@ function Devices() {
           `Device ${device.id} has active service requests pending resolution. Mark device as 'Retired' instead of permanently deleting?`
         )
       ) {
-        dispatch(retireDevice(device.id));
+        data.actions.retireDevice(device.id);
         showNotification(`Device ${device.id} has been marked as Retired.`);
       }
     } else {
       if (window.confirm(`Are you sure you want to remove device ${device.id}?`)) {
-        dispatch(deleteDevice(device.id));
+        data.actions.deleteDevice(device.id);
         showNotification(`Device ${device.id} deleted successfully.`);
       }
     }

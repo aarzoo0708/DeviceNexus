@@ -1,10 +1,11 @@
+import { useAppData } from "../../contexts/DataContext";
 import { useState } from "react";
-import { useSelector } from "react-redux";
 import { FiX } from "react-icons/fi";
 import Button from "../common/Button/Button";
 
 function EditDeviceModal({ device, onClose, onSubmit }) {
-  const customers = useSelector((state) => state.customers || []);
+  const data = useAppData();
+  const customers = data.customers;
 
   const [formData, setFormData] = useState({
     id: device.id,

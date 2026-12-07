@@ -1,6 +1,6 @@
+import { useAppData } from "../contexts/DataContext";
 import { useState, useEffect } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
-import { useSelector, useDispatch } from "react-redux";
 import {
   FiPlus,
   FiCalendar,
@@ -27,17 +27,12 @@ import RescheduleModal from "../components/followUps/RescheduleModal";
 import FollowUpDetailModal from "../components/followUps/FollowUpDetailModal";
 import FollowUpFilters from "../components/followUps/FollowUpFilters";
 
-import {
-  addFollowUp,
-  completeFollowUp,
-  rescheduleFollowUp,
-} from "../store/slices/followUpsSlice";
 
 function FollowUps() {
+  const data = useAppData();
   const [searchParams] = useSearchParams();
-  const dispatch = useDispatch();
-  const followUps = useSelector((state) => state.followUps || []);
-  const customers = useSelector((state) => state.customers || []);
+    const followUps = data.followUps;
+  const customers = data.customers;
 
   const [searchQuery, setSearchQuery] = useState("");
   const [activeFilter, setActiveFilter] = useState("All");
@@ -105,16 +100,16 @@ function FollowUps() {
   });
 
   const handleCreate = (newFollowUp) => {
-    dispatch(addFollowUp(newFollowUp));
+    data.actions.addFollowUp(newFollowUp);
     setIsScheduleModalOpen(false);
   };
 
   const handleComplete = (id, completionNotes = "") => {
-    dispatch(completeFollowUp({ id, completionNotes }));
+    data.actions.completeFollowUp({ id, completionNotes });
   };
 
   const handleReschedule = (id, newDate, newTime, reason) => {
-    dispatch(rescheduleFollowUp({ id, newDate, newTime, reason }));
+    data.actions.rescheduleFollowUp({ id, newDate, newTime, reason });
     setReschedulingItem(null);
   };
 

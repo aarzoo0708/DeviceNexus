@@ -1,5 +1,5 @@
 // Initial seed data for DeviceNexus
-// This file serves as default state for Redux Toolkit store and reset functionality.
+// This file provides the seeded business data and reset values.
 
 export const initialCustomers = [
   {

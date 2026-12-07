@@ -1,6 +1,6 @@
+import { useAppData } from "../../contexts/DataContext";
 import { validateText, validateTime } from "../../utils/validation";
 import { useState, useMemo } from "react";
-import { useSelector } from "react-redux";
 import { FiX } from "react-icons/fi";
 import Button from "../common/Button/Button";
 
@@ -14,9 +14,10 @@ const CHANNELS = [
 const PRIORITIES = ["Low", "Medium", "High", "Critical"];
 
 function ScheduleFollowUpModal({ onClose, onSubmit }) {
-  const customers = useSelector((state) => state.customers || []);
-  const allServiceRequests = useSelector((state) => state.serviceRequests || []);
-  const allInteractions = useSelector((state) => state.interactions || []);
+  const data = useAppData();
+  const customers = data.customers;
+  const allServiceRequests = data.serviceRequests;
+  const allInteractions = data.interactions;
 
   // Tomorrow as default date
   const tomorrow = new Date();

@@ -1,5 +1,5 @@
+import { useAppData } from "../contexts/DataContext";
 import { useParams, useNavigate } from "react-router";
-import { useSelector } from "react-redux";
 import { FiArrowLeft, FiPlusCircle, FiTool } from "react-icons/fi";
 import PageHeader from "../components/common/PageHeader/PageHeader";
 import Button from "../components/common/Button/Button";
@@ -14,13 +14,14 @@ import {
 } from "../components/customers/CustomerDetailsTableConfig";
 
 function CustomerDetails() {
+  const data = useAppData();
   const { id } = useParams();
   const navigate = useNavigate();
 
-  // Read data from Redux store
-  const customers = useSelector((state) => state.customers || []);
-  const allDevices = useSelector((state) => state.devices || []);
-  const allServices = useSelector((state) => state.serviceRequests || []);
+  // Read shared application data
+  const customers = data.customers;
+  const allDevices = data.devices;
+  const allServices = data.serviceRequests;
 
   const customer = customers.find((c) => c.id === id);
 

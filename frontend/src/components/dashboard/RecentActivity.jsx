@@ -1,13 +1,14 @@
+import { useAppData } from "../../contexts/DataContext";
 import { useNavigate } from "react-router";
-import { useSelector } from "react-redux";
 import { FiTool, FiMessageSquare, FiClock } from "react-icons/fi";
 
 function RecentActivity() {
+  const data = useAppData();
   const navigate = useNavigate();
 
-  const serviceRequests = useSelector((state) => state.serviceRequests || []);
-  const interactions = useSelector((state) => state.interactions || []);
-  const followUps = useSelector((state) => state.followUps || []);
+  const serviceRequests = data.serviceRequests;
+  const interactions = data.interactions;
+  const followUps = data.followUps;
 
   const dynamicActivities = [
     ...serviceRequests.slice(0, 2).map((r) => ({

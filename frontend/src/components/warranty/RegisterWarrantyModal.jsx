@@ -1,11 +1,12 @@
+import { useAppData } from "../../contexts/DataContext";
 import { useState } from "react";
-import { useSelector } from "react-redux";
 import { FiX } from "react-icons/fi";
 import Button from "../common/Button/Button";
 
 function RegisterWarrantyModal({ onClose, onSubmit }) {
-  const customers = useSelector((state) => state.customers || []);
-  const devices = useSelector((state) => state.devices || []);
+  const data = useAppData();
+  const customers = data.customers;
+  const devices = data.devices;
 
   const [formData, setFormData] = useState(() => {
     const initialCustomerId = customers[0]?.id || "";

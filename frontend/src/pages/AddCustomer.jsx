@@ -1,18 +1,17 @@
+import { useAppData } from "../contexts/DataContext";
 import { validateName, validateEmail, validatePhone, validateText } from "../utils/validation";
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import { useSelector, useDispatch } from "react-redux";
 import { FiArrowLeft } from "react-icons/fi";
 import PageHeader from "../components/common/PageHeader/PageHeader";
 import Button from "../components/common/Button/Button";
 import Card from "../components/common/Card/Card";
 import CustomerForm from "../components/customers/CustomerForm";
-import { addCustomer } from "../store/slices/customersSlice";
 
 function AddCustomer() {
+  const data = useAppData();
   const navigate = useNavigate();
-  const dispatch = useDispatch();
-  const customers = useSelector((state) => state.customers || []);
+    const customers = data.customers;
 
   const [formData, setFormData] = useState({
     name: "",
@@ -83,7 +82,7 @@ function AddCustomer() {
         }),
       };
 
-      dispatch(addCustomer(newCustomer));
+      data.actions.addCustomer(newCustomer);
       navigate("/customers");
     }
   };

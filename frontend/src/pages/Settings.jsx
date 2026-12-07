@@ -1,5 +1,5 @@
+import { useAppData } from "../contexts/DataContext";
 import { useState } from "react";
-import { useDispatch } from "react-redux";
 import {
   FiSun,
   FiMoon,
@@ -15,11 +15,10 @@ import Card from "../components/common/Card/Card";
 import Badge from "../components/common/Badge/Badge";
 import { useTheme } from "../contexts/ThemeContext";
 import { useAuth } from "../contexts/AuthContext";
-import { resetAllDemoData } from "../store/store";
 
 function Settings() {
-  const dispatch = useDispatch();
-  const { theme, setTheme } = useTheme();
+  const data = useAppData();
+    const { theme, setTheme } = useTheme();
   const { user, resetDemoUser } = useAuth();
 
   const [alerts, setAlerts] = useState(() => {
@@ -48,7 +47,7 @@ function Settings() {
   };
 
   const handleResetData = () => {
-    resetAllDemoData(dispatch);
+    data.actions.resetAllDemoData();
     resetDemoUser();
     setResetConfirmOpen(false);
     setSuccessMsg("All demo data and user state successfully restored to initial seed!");
