@@ -1,6 +1,6 @@
 import Button from "../common/Button/Button";
 
-function CustomerForm({ formData, errors, onChange, onSubmit, onCancel }) {
+function CustomerForm({ formData, errors, onChange, onSubmit, onCancel, submitLabel = "Add Customer" }) {
   return (
     <form onSubmit={onSubmit} className="space-y-5">
       <div>
@@ -112,7 +112,7 @@ function CustomerForm({ formData, errors, onChange, onSubmit, onCancel }) {
         <Button type="button" variant="outline" onClick={onCancel}>
           Cancel
         </Button>
-        <Button type="submit">Add Customer</Button>
+        <Button type="submit">{submitLabel}</Button>
       </div>
     </form>
   );

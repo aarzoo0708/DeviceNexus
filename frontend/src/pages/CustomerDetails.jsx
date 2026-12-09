@@ -1,11 +1,15 @@
 import { useAppData } from "../contexts/DataContext";
+import { useState } from "react";
 import { useParams, useNavigate } from "react-router";
+import { put } from "../services/api";
+import { validateName, validateEmail, validatePhone, validateText } from "../utils/validation";
 import { FiArrowLeft, FiPlusCircle, FiTool } from "react-icons/fi";
 import PageHeader from "../components/common/PageHeader/PageHeader";
 import Button from "../components/common/Button/Button";
 import Card from "../components/common/Card/Card";
 import Badge from "../components/common/Badge/Badge";
 import DataTable from "../components/common/DataTable/DataTable";
+import CustomerForm from "../components/customers/CustomerForm";
 import {
   deviceColumns,
   getFormattedDevices,
@@ -23,7 +27,11 @@ function CustomerDetails() {
   const allDevices = data.devices;
   const allServices = data.serviceRequests;
 
-  const customer = customers.find((c) => c.id === id);
+  const customer = customers.find((entry) => String(entry.id) === id);
+  const [isEditing, setIsEditing] = useState(false);
+  const [formData, setFormData] = useState({});
+  const [errors, setErrors] = useState({});
+  const [apiError, setApiError] = useState("");
 
   if (!customer) {
     return (
@@ -62,6 +70,73 @@ function CustomerDetails() {
   const formattedDevices = getFormattedDevices(customerDevices);
   const formattedServices = getFormattedServices(customerServices);
 
+  const handleEdit = () => {
+    setFormData({
+      name: customer.name || "",
+      email: customer.email || "",
+      phone: customer.phone || "",
+      address: customer.address || "",
+      customerType: customer.customerType || "Individual",
+      status: customer.status || "Active",
+    });
+    setErrors({});
+    setApiError("");
+    setIsEditing(true);
+  };
+
+  const handleChange = (event) => {
+    const { name, value } = event.target;
+    setFormData((current) => ({ ...current, [name]: value }));
+    setErrors((current) => ({ ...current, [name]: "" }));
+    setApiError("");
+  };
+
+  const handleUpdate = async (event) => {
+    event.preventDefault();
+    const nextErrors = {};
+    const nameError = formData.customerType === "Business"
+      ? validateText(formData.name, "Business name", 2, 100)
+      : validateName(formData.name);
+    const emailError = validateEmail(formData.email);
+    const phoneError = validatePhone(formData.phone);
+    const addressError = validateText(formData.address, "Address", 5, 250);
+
+    if (nameError) nextErrors.name = nameError;
+    if (emailError) nextErrors.email = emailError;
+    if (phoneError) nextErrors.phone = phoneError;
+    if (addressError) nextErrors.address = addressError;
+    const duplicateEmail = customers.some((entry) =>
+      String(entry.id) !== String(customer.id) &&
+      entry.email.toLowerCase() === formData.email.trim().toLowerCase()
+    );
+    if (!emailError && duplicateEmail) nextErrors.email = "A customer with this email already exists.";
+
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) return;
+
+    const updatedCustomer = {
+      ...customer,
+      name: formData.name.trim(),
+      email: formData.email.trim(),
+      phone: formData.phone.trim(),
+      address: formData.address.trim(),
+      customerType: formData.customerType,
+      status: formData.status,
+    };
+
+    setApiError("");
+    try {
+      const savedCustomer = await put(`/customers/${encodeURIComponent(customer.id)}`, updatedCustomer);
+      if (!savedCustomer || savedCustomer.id === undefined || savedCustomer.id === null) {
+        throw new Error("The server did not return the updated customer.");
+      }
+      data.actions.updateCustomer(savedCustomer);
+      setIsEditing(false);
+    } catch (err) {
+      setApiError(err.message || "Could not update customer. Please try again.");
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -86,6 +161,7 @@ function CustomerDetails() {
                 <FiPlusCircle size={15} /> Add Device
               </span>
             </Button>
+            <Button variant="outline" onClick={handleEdit}>Edit Customer</Button>
             <Button
               onClick={() => navigate("/service-requests", { state: { openCreateModal: true } })}
             >
@@ -101,47 +177,67 @@ function CustomerDetails() {
         {/* Customer Profile Summary */}
         <Card>
           <div className="p-1">
-            <h3 className="text-base font-bold text-slate-900 dark:text-white mb-5">
-              Customer Profile
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <strong className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">
-                  Email Address
-                </strong>
-                <span className="text-sm text-slate-800 dark:text-slate-200">{customer.email}</span>
-              </div>
-              <div>
-                <strong className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">
-                  Phone Number
-                </strong>
-                <span className="text-sm text-slate-800 dark:text-slate-200">{customer.phone}</span>
-              </div>
-              <div>
-                <strong className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">
-                  Address
-                </strong>
-                <span className="text-sm text-slate-800 dark:text-slate-200">{customer.address || "Not provided"}</span>
-              </div>
-              <div>
-                <strong className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">
-                  Customer Type
-                </strong>
-                <span className="text-sm text-slate-800 dark:text-slate-200">{customer.customerType || "Individual"}</span>
-              </div>
-              <div>
-                <strong className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">
-                  Total Linked Devices
-                </strong>
-                <span className="text-sm font-semibold text-slate-900 dark:text-white">{customerDevices.length} unit(s)</span>
-              </div>
-              <div>
-                <strong className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">
-                  Total Service Tickets
-                </strong>
-                <span className="text-sm font-semibold text-slate-900 dark:text-white">{customerServices.length} ticket(s)</span>
-              </div>
-            </div>
+            {isEditing ? (
+              <>
+                {apiError && (
+                  <p className="mb-4 text-sm text-rose-600 dark:text-rose-400" role="alert">
+                    {apiError}
+                  </p>
+                )}
+                <CustomerForm
+                  formData={formData}
+                  errors={errors}
+                  onChange={handleChange}
+                  onSubmit={handleUpdate}
+                  onCancel={() => setIsEditing(false)}
+                  submitLabel="Save Changes"
+                />
+              </>
+            ) : (
+              <>
+                <h3 className="text-base font-bold text-slate-900 dark:text-white mb-5">
+                  Customer Profile
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div>
+                    <strong className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                      Email Address
+                    </strong>
+                    <span className="text-sm text-slate-800 dark:text-slate-200">{customer.email}</span>
+                  </div>
+                  <div>
+                    <strong className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                      Phone Number
+                    </strong>
+                    <span className="text-sm text-slate-800 dark:text-slate-200">{customer.phone}</span>
+                  </div>
+                  <div>
+                    <strong className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                      Address
+                    </strong>
+                    <span className="text-sm text-slate-800 dark:text-slate-200">{customer.address || "Not provided"}</span>
+                  </div>
+                  <div>
+                    <strong className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                      Customer Type
+                    </strong>
+                    <span className="text-sm text-slate-800 dark:text-slate-200">{customer.customerType || "Individual"}</span>
+                  </div>
+                  <div>
+                    <strong className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                      Total Linked Devices
+                    </strong>
+                    <span className="text-sm font-semibold text-slate-900 dark:text-white">{customerDevices.length} unit(s)</span>
+                  </div>
+                  <div>
+                    <strong className="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">
+                      Total Service Tickets
+                    </strong>
+                    <span className="text-sm font-semibold text-slate-900 dark:text-white">{customerServices.length} ticket(s)</span>
+                  </div>
+                </div>
+              </>
+            )}
           </div>
         </Card>
 

@@ -8,15 +8,22 @@ import { initialCustomers } from "../data/initialData";
 jest.unstable_mockModule("../services/api", () => ({
   get: jest.fn(),
   post: jest.fn(),
+  put: jest.fn(),
 }));
 
-const { get, post } = await import("../services/api");
+const { get, post, put } = await import("../services/api");
 const { default: Customers } = await import("./Customers");
 const { default: AddCustomer } = await import("./AddCustomer");
+const { default: CustomerDetails } = await import("./CustomerDetails");
 
 function CustomerCount() {
   const { customers } = useAppData();
-  return <span data-testid="customer-count">{customers.length}</span>;
+  return (
+    <>
+      <span data-testid="customer-count">{customers.length}</span>
+      <span data-testid="first-customer-name">{customers[0]?.name}</span>
+    </>
+  );
 }
 
 function CustomerRoutes() {
@@ -43,8 +50,10 @@ describe("Customers page", () => {
     localStorage.removeItem("devicenexus_customers");
     get.mockClear();
     post.mockReset();
+    put.mockReset();
     get.mockResolvedValue(initialCustomers);
     post.mockImplementation(async (_endpoint, customer) => ({ ...customer, id: 101 }));
+    put.mockImplementation(async (_endpoint, customer) => customer);
   });
 
   test("renders successfully", async () => {
@@ -175,6 +184,63 @@ describe("Customers page", () => {
     expect(screen.getByLabelText("Full Name *")).toHaveValue("Taylor Newperson");
     expect(screen.getByTestId("customer-count")).toHaveTextContent("5");
     expect(screen.queryByText("Taylor Newperson")).not.toBeInTheDocument();
+  });
+
+  test("updates an existing customer with the server response", async () => {
+    const user = userEvent.setup();
+    const updatedCustomer = { ...initialCustomers[0], name: "Rahul Sharma Updated" };
+    put.mockResolvedValueOnce(updatedCustomer);
+
+    render(
+      <DataProvider>
+        <MemoryRouter initialEntries={["/customers/CUST-001"]}>
+          <Routes>
+            <Route path="/customers/:id" element={<CustomerDetails />} />
+          </Routes>
+          <CustomerCount />
+        </MemoryRouter>
+      </DataProvider>
+    );
+
+    await user.click(screen.getByRole("button", { name: "Edit Customer" }));
+    const nameInput = screen.getByLabelText("Full Name *");
+    await user.clear(nameInput);
+    await user.type(nameInput, "Rahul Sharma Updated");
+    await user.click(screen.getByRole("button", { name: "Save Changes" }));
+
+    expect(await screen.findByRole("heading", { name: "Rahul Sharma Updated" })).toBeInTheDocument();
+    expect(put).toHaveBeenCalledWith("/customers/CUST-001", expect.objectContaining({
+      id: "CUST-001",
+      name: "Rahul Sharma Updated",
+    }));
+    expect(screen.getByTestId("first-customer-name")).toHaveTextContent("Rahul Sharma Updated");
+  });
+
+  test("keeps the edit form open and Context unchanged when PUT fails", async () => {
+    const user = userEvent.setup();
+    put.mockRejectedValueOnce(new Error("Update failed"));
+
+    render(
+      <DataProvider>
+        <MemoryRouter initialEntries={["/customers/CUST-001"]}>
+          <Routes>
+            <Route path="/customers/:id" element={<CustomerDetails />} />
+          </Routes>
+          <CustomerCount />
+        </MemoryRouter>
+      </DataProvider>
+    );
+
+    await user.click(screen.getByRole("button", { name: "Edit Customer" }));
+    const nameInput = screen.getByLabelText("Full Name *");
+    await user.clear(nameInput);
+    await user.type(nameInput, "Rahul Sharma Updated");
+    await user.click(screen.getByRole("button", { name: "Save Changes" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Update failed");
+    expect(screen.getByLabelText("Full Name *")).toHaveValue("Rahul Sharma Updated");
+    expect(screen.getByTestId("first-customer-name")).toHaveTextContent("Rahul Sharma");
+    expect(screen.getByRole("heading", { name: "Rahul Sharma" })).toBeInTheDocument();
   });
 
   test("shows validation errors when required fields are empty", async () => {
