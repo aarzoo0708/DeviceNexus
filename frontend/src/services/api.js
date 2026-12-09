@@ -1,85 +1,86 @@
+import axios from "axios";
+
 export const API_BASE_URL = "http://localhost:3001";
 
+const apiClient = axios.create({
+  baseURL: API_BASE_URL,
+  headers: {
+    Accept: "application/json",
+  },
+});
+
 /**
- * Builds a full request URL from an API endpoint path.
+ * Normalizes a relative endpoint path so it always starts with "/".
  * @param {string} endpoint - Relative endpoint path (e.g. "/devices" or "devices").
- * @returns {string} Full URL pointing to the JSON Server base URL.
+ * @returns {string} Normalized endpoint path.
  */
-function buildUrl(endpoint) {
-  const normalized = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
-  return `${API_BASE_URL}${normalized}`;
+function normalizeEndpoint(endpoint) {
+  return endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
 }
 
 /**
- * Parses a Fetch Response body safely as JSON (returns null for empty responses).
- * @param {Response} response - Fetch API Response object.
- * @returns {Promise<any>} Parsed JSON payload or null when body is empty.
+ * Normalizes Axios response payloads to match the shared API helper contract.
+ * @param {import("axios").AxiosResponse} response - Axios response object.
+ * @returns {any} Parsed payload or null when body is empty.
  */
-async function parseResponseBody(response) {
-  if (response.status === 204) {
+function normalizePayload(response) {
+  if (response.status === 204 || response.data === "" || response.data === undefined) {
     return null;
   }
-
-  const text = await response.text();
-  if (!text) {
-    return null;
-  }
-
-  try {
-    return JSON.parse(text);
-  } catch {
-    return text;
-  }
+  return response.data;
 }
 
 /**
- * Executes an HTTP request against the shared JSON Server API.
- * Handles headers, JSON serialization, response parsing, and HTTP errors.
+ * Executes an HTTP request against the shared JSON Server API using Axios.
+ * Preserves the shared API helper contract, headers, and HTTP error shape.
  * @param {string} endpoint - Target API endpoint.
- * @param {RequestInit & { data?: unknown }} [options] - Fetch options or request data.
+ * @param {Record<string, any>} [options] - Request options or payload data.
  * @returns {Promise<any>} Parsed response payload.
  */
 export async function request(endpoint, options = {}) {
-  const { data, headers: customHeaders, body, ...restOptions } = options;
+  const { data, headers: customHeaders, body, method = "GET", ...restOptions } = options;
 
   const headers = {
     Accept: "application/json",
     ...customHeaders,
   };
 
-  let requestBody = body;
-  if (data !== undefined) {
-    headers["Content-Type"] = headers["Content-Type"] || "application/json";
-    requestBody = typeof data === "string" ? data : JSON.stringify(data);
+  let requestData = data !== undefined ? data : body;
+  if (requestData !== undefined && !headers["Content-Type"]) {
+    headers["Content-Type"] = "application/json";
   }
 
-  const response = await fetch(buildUrl(endpoint), {
-    ...restOptions,
-    headers,
-    body: requestBody,
-  });
+  try {
+    const response = await apiClient.request({
+      url: normalizeEndpoint(endpoint),
+      method,
+      headers,
+      data: requestData,
+      ...restOptions,
+    });
+    return normalizePayload(response);
+  } catch (err) {
+    if (err.response) {
+      const { status, statusText, data: payload } = err.response;
+      const serverMessage =
+        payload && typeof payload === "object" && payload.message
+          ? payload.message
+          : statusText || "Request failed";
+      const error = new Error(`HTTP ${status}: ${serverMessage}`);
+      error.status = status;
+      error.statusText = statusText;
+      error.data = payload ?? null;
+      throw error;
+    }
 
-  const payload = await parseResponseBody(response);
-
-  if (!response.ok) {
-    const serverMessage =
-      payload && typeof payload === "object" && payload.message
-        ? payload.message
-        : response.statusText || "Request failed";
-    const error = new Error(`HTTP ${response.status}: ${serverMessage}`);
-    error.status = response.status;
-    error.statusText = response.statusText;
-    error.data = payload;
-    throw error;
+    throw err;
   }
-
-  return payload;
 }
 
 /**
  * Performs an HTTP GET request.
  * @param {string} endpoint - Target API endpoint.
- * @param {RequestInit} [options] - Optional fetch configuration.
+ * @param {Record<string, any>} [options] - Optional Axios configuration.
  * @returns {Promise<any>} Parsed JSON response.
  */
 export function get(endpoint, options = {}) {
@@ -90,7 +91,7 @@ export function get(endpoint, options = {}) {
  * Performs an HTTP POST request.
  * @param {string} endpoint - Target API endpoint.
  * @param {unknown} data - Payload to create.
- * @param {RequestInit} [options] - Optional fetch configuration.
+ * @param {Record<string, any>} [options] - Optional Axios configuration.
  * @returns {Promise<any>} Created resource JSON.
  */
 export function post(endpoint, data, options = {}) {
@@ -101,7 +102,7 @@ export function post(endpoint, data, options = {}) {
  * Performs an HTTP PUT request (full resource replacement).
  * @param {string} endpoint - Target API endpoint.
  * @param {unknown} data - Full replacement payload.
- * @param {RequestInit} [options] - Optional fetch configuration.
+ * @param {Record<string, any>} [options] - Optional Axios configuration.
  * @returns {Promise<any>} Updated resource JSON.
  */
 export function put(endpoint, data, options = {}) {
@@ -112,7 +113,7 @@ export function put(endpoint, data, options = {}) {
  * Performs an HTTP PATCH request (partial resource update).
  * @param {string} endpoint - Target API endpoint.
  * @param {unknown} data - Partial fields to update.
- * @param {RequestInit} [options] - Optional fetch configuration.
+ * @param {Record<string, any>} [options] - Optional Axios configuration.
  * @returns {Promise<any>} Updated resource JSON.
  */
 export function patch(endpoint, data, options = {}) {
@@ -122,7 +123,7 @@ export function patch(endpoint, data, options = {}) {
 /**
  * Performs an HTTP DELETE request.
  * @param {string} endpoint - Target API endpoint.
- * @param {RequestInit} [options] - Optional fetch configuration.
+ * @param {Record<string, any>} [options] - Optional Axios configuration.
  * @returns {Promise<any>} Parsed JSON response or null.
  */
 export function del(endpoint, options = {}) {
