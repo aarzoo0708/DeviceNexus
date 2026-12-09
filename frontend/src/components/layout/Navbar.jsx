@@ -143,6 +143,7 @@ function Navbar({ onToggleSidebar }) {
   const handleSignOut = () => {
     logout();
     setIsProfileOpen(false);
+    navigate("/login", { replace: true });
   };
 
   const handleOpenLogin = () => {

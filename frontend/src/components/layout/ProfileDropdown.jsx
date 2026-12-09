@@ -62,7 +62,7 @@ function ProfileDropdown({ user, onClose, onOpenLogin, onSignOut }) {
         <span className={styles.dropdownIcon}>
           <FiLogOut />
         </span>
-        Sign Out (Guest Mode)
+        Sign Out
       </button>
     </div>
   );

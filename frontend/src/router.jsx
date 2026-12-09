@@ -1,7 +1,9 @@
 import { createBrowserRouter } from "react-router";
 
 import AppLayout from "./components/layout/AppLayout";
+import ProtectedRoute from "./components/common/ProtectedRoute/ProtectedRoute";
 
+import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import Customers from "./pages/Customers";
 import AddCustomer from "./pages/AddCustomer";
@@ -18,8 +20,16 @@ import NotFound from "./pages/NotFound";
 
 const router = createBrowserRouter([
   {
+    path: "/login",
+    Component: Login,
+  },
+  {
     path: "/",
-    Component: AppLayout,
+    element: (
+      <ProtectedRoute>
+        <AppLayout />
+      </ProtectedRoute>
+    ),
 
     // Every page below shares the sidebar and navbar from AppLayout.
     children: [

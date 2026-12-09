@@ -11,7 +11,7 @@
 - **Service Operations:** End-to-end service request tracking with priority/status filters, detail timelines, and status updates.
 - **Warranty & Follow-ups:** Automatic warranty status tracking (`Active`, `Expiring Soon`, `Expired`), extensions/claims history, and scheduled follow-up cards/tables with completion & rescheduling.
 - **Interactions & Notifications:** Omnichannel interaction logging (`Phone Call`, `WhatsApp`, `Email`, `Service Visit`), global navbar omnisearch, and notification dropdown controls.
-- **Theme, Settings & Demo Auth:** Dark/Light theme persistence, workspace preferences, demo data reset, and classroom-demo authentication workflow backed by JSON Server.
+- **Theme, Settings & Authentication:** Dark/Light theme persistence, workspace preferences, demo data reset, Sign In / Create Account registration (`/login`), protected routes (`ProtectedRoute`), and Sign Out session handling backed by JSON Server.
 
 ---
 
@@ -35,7 +35,7 @@
 | --- | --- | --- | --- | --- |
 | **Member 1 — Aarzoo** | **Testing Lead** | • Configure Jest + React Testing Library + shared test setup<br>• Integrate `Customers` CRUD & `Profile` with JSON Server<br>• Execute & verify full test suite (min 2 tests/module) | `frontend/jest.config.cjs`, `frontend/jest.setup.cjs`, `frontend/babel.config.cjs`<br>`frontend/src/pages/Customers.jsx`, `AddCustomer.jsx`, `CustomerDetails.jsx`, `Profile.jsx`<br>`frontend/src/components/customers/*`<br>`frontend/src/pages/Customers.test.jsx`, `Profile.test.jsx` | `feature/customers-profile-testing` |
 | **Member 2 — Khwaish** | **API Setup Lead** | • Set up JSON Server, shared `db.json` schema & `API_DOCUMENTATION.md`<br>• Maintain shared Axios API helper (`src/services/api.js`)<br>• Integrate `Devices`, `Interactions` & `Notifications` with JSON Server + write module tests | `frontend/db.json` (structure + `devices`, `interactions`, `notifications`)<br>`frontend/src/services/api.js`, `frontend/API_DOCUMENTATION.md`<br>`frontend/src/pages/Devices.jsx`, `Interactions.jsx`<br>`frontend/src/components/devices/*`, `interactions/*`, `NotificationDropdown.jsx` | `feature/devices-interactions-notifications` |
-| **Member 3 — Lovish** | **Authentication Lead** | • Build `Login` page, update `AuthContext` (`user`, `loading`, `login()`, `logout()`), `ProtectedRoute`, `router.jsx`, & `Navbar`/`ProfileDropdown` logout<br>• Integrate `ServiceRequests`, `Warranty` & `FollowUps` with JSON Server + preserve `Settings`<br>• Write Auth, ProtectedRoute & assigned module tests | `frontend/db.json` (`users`, `serviceRequests`, `warranties`, `followUps`)<br>`frontend/src/pages/Login.jsx`, `ServiceRequests.jsx`, `Warranty.jsx`, `FollowUps.jsx`, `Settings.jsx`<br>`frontend/src/contexts/AuthContext.jsx`, `frontend/src/router.jsx`<br>`frontend/src/components/common/ProtectedRoute/*`, `layout/Navbar.jsx`, `ProfileDropdown.jsx`<br>`frontend/src/components/serviceRequests/*`, `warranty/*`, `followUps/*` | `feature/service-warranty-followups-auth` |
+| **Member 3 — Lovish** | **Authentication Lead** | • Build `Login` page (`Sign In` + `Create Account` registration), update `AuthContext` (`user`, `loading`, `login()`, `register()`, `logout()`), `ProtectedRoute`, `router.jsx`, & `Navbar`/`ProfileDropdown` logout<br>• Integrate `ServiceRequests`, `Warranty` & `FollowUps` with JSON Server + preserve `Settings`<br>• Write Auth, ProtectedRoute & assigned module tests | `frontend/db.json` (`users`, `serviceRequests`, `warranties`, `followUps`)<br>`frontend/src/pages/Login.jsx`, `ServiceRequests.jsx`, `Warranty.jsx`, `FollowUps.jsx`, `Settings.jsx`<br>`frontend/src/contexts/AuthContext.jsx`, `frontend/src/router.jsx`<br>`frontend/src/components/common/ProtectedRoute/ProtectedRoute.jsx`, `layout/Navbar.jsx`, `ProfileDropdown.jsx`<br>`frontend/src/components/serviceRequests/*`, `warranty/*`, `followUps/*` | `feature/service-warranty-followups-auth` (Auth branch: `feature/auth-login`) |
 | **Shared / Core** | **All Members** | • Coordinate changes on shared layout, data context, styles & package config before committing | `frontend/package.json`, `frontend/eslint.config.js`, `frontend/src/main.jsx`, `frontend/src/index.css`, `frontend/src/contexts/DataContext.jsx`, `ThemeContext.jsx`, `frontend/src/pages/Dashboard.jsx`, `frontend/src/components/dashboard/*`, `common/*`, `utils/validation.js`, `data/initialData.js` | PRs into `main` |
 
 ---
@@ -85,7 +85,11 @@ Run inside `frontend/`:
 - **Shared API helper:** [`frontend/src/services/api.js`](frontend/src/services/api.js) (Axios-backed `get`, `post`, `put`, `patch`, `del`, `request` with standardized HTTP error handling)
 - **Endpoint reference:** See [`frontend/API_DOCUMENTATION.md`](frontend/API_DOCUMENTATION.md) for all endpoints and examples.
 
-### `db.json` Collections
+### `db.json` Collections & Team Notes
+
+> **Team Coordination Notes:**
+> - **After pulling latest `main`:** Run `cd frontend && npm install` so `axios`, `jest`, and `json-server` (`npm run server`) stay in sync locally.
+> - **`json-server@^1.0.0-beta.15` behavior:** `POST` requests automatically generate a unique string `id` on the server, and query sorting/pagination syntax differs from `json-server@0.17.x` (for example, legacy `_order=desc` params are not used the same way in v1 beta).
 
 | Collection | Purpose | Primary Owner |
 | --- | --- | --- |
@@ -98,7 +102,24 @@ Run inside `frontend/`:
 | `warranties` | Warranty plans, expiry dates & claim history | Member 3 (Lovish) |
 | `followUps` | Scheduled follow-up callbacks & completion logs | Member 3 (Lovish) |
 
-> **Academic Demo Note:** JSON Server is a mock REST API for classroom demonstration. Demo login against `/users` in `db.json` is not production-grade JWT authentication—do not store real passwords.
+> **Academic Demo Note:** JSON Server is a mock REST API for classroom demonstration. Demo login and registration against `/users` in `db.json` are not production-grade JWT authentication—do not store real passwords.
+
+---
+
+## Authentication & Demo User Credentials
+
+All routes except `/login` are wrapped in `ProtectedRoute` (`frontend/src/components/common/ProtectedRoute/ProtectedRoute.jsx`). Unauthenticated users are redirected to `/login`, where they can either **Sign In** with an existing account or **Create Account** (saved to `db.json` via `POST /users`). Active sessions persist in `localStorage` (`devicenexus_user`) across page reloads until **Sign Out**.
+
+### Pre-seeded Demo Accounts
+
+All seeded staff profiles in `frontend/db.json` share the demo password **`demo123`**:
+
+| Name | Role | Email | Demo Password |
+| --- | --- | --- | --- |
+| Alex Morgan | Service Manager | `alex.morgan@devicenexus.io` | `demo123` |
+| Sameer Verma | Senior Technician | `sameer.verma@devicenexus.io` | `demo123` |
+| Aman Gupta | Display Specialist | `aman.gupta@devicenexus.io` | `demo123` |
+| Priya Nair | Support Executive | `priya.nair@devicenexus.io` | `demo123` |
 
 ---
 
@@ -203,3 +224,79 @@ These URLs open a filtered view or a specific detail dialog directly:
 - **Keep IDs & relationships consistent:** Maintain record ID formats (`CUST-*`, `DEV-*`, `REQ-*`, `WAR-*`, `INT-*`, `FLP-*`) across `initialData.js` and `db.json`.
 - **Theme & Reset:** Dark Mode is the default; saved preferences are respected. **Reset Demo Data** is available in **Settings**.
 - **Verify before PR/Merge:** Always run `npm test`, `npm run lint`, and `npm run build` in `frontend/`, and verify affected flows in the browser before opening a PR into `main`.
+
+---
+
+## Project Folder Structure
+
+```text
+DeviceNexus/
+├── README.md
+└── frontend/
+    ├── API_DOCUMENTATION.md
+    ├── db.json
+    ├── eslint.config.js
+    ├── index.html
+    ├── jest.config.cjs
+    ├── jest.setup.cjs
+    ├── babel.config.cjs
+    ├── package.json
+    ├── vite.config.js
+    ├── public/
+    │   └── favicon.svg
+    └── src/
+        ├── main.jsx
+        ├── router.jsx
+        ├── index.css
+        ├── services/
+        │   └── api.js                  # Shared Axios client for JSON Server
+        ├── contexts/
+        │   ├── AuthContext.jsx         # Demo login, registration, session & logout
+        │   ├── DataContext.jsx         # Shared CRM collections & localStorage sync
+        │   └── ThemeContext.jsx        # Dark / Light theme state
+        ├── data/
+        │   └── initialData.js          # Initial CRM seed data
+        ├── utils/
+        │   └── validation.js           # Shared form validation helpers
+        ├── components/
+        │   ├── common/                 # Reusable UI (Button, Badge, Card, DataTable, ProtectedRoute, etc.)
+        │   ├── layout/                 # AppLayout, Sidebar, Navbar, ProfileDropdown, NotificationDropdown
+        │   ├── dashboard/              # StatCard, ServicePipeline, WarrantyAlert, RecentActivity, QuickActions
+        │   ├── customers/              # Customer forms & table configs
+        │   ├── devices/                # Device modals
+        │   ├── serviceRequests/        # Service request filters, modals & table config
+        │   ├── warranty/               # Warranty filters, modals & table config
+        │   ├── interactions/           # Interaction modals
+        │   └── followUps/              # Follow-up filters & modals
+        └── pages/
+            ├── Login.jsx               # Public Sign In & Create Account page
+            ├── Dashboard.jsx
+            ├── Customers.jsx / AddCustomer.jsx / CustomerDetails.jsx / Customers.test.jsx
+            ├── Devices.jsx
+            ├── ServiceRequests.jsx
+            ├── Warranty.jsx
+            ├── Interactions.jsx
+            ├── FollowUps.jsx
+            ├── Settings.jsx
+            ├── Profile.jsx / Profile.test.jsx
+            └── NotFound.jsx
+```
+
+---
+
+## Phase 3 Progress & Next 2 Days Plan
+
+### Completed (Day 1 + Auth Setup)
+
+- **Member 1 (Aarzoo):** Jest + React Testing Library setup (`jest.config.cjs`, `jest.setup.cjs`, `babel.config.cjs`) and initial tests (`Customers.test.jsx`, `Profile.test.jsx` — 8 passing tests).
+- **Member 2 (Khwaish):** JSON Server setup, `db.json` base schema, `src/services/api.js` helper, and `API_DOCUMENTATION.md`.
+- **Member 3 (Lovish):**
+  - Consolidated root `README.md`, added `"server"` script, fixed ESLint Jest globals, upgraded `api.js` internally to **Axios**, and seeded `db.json` (`users`, `serviceRequests`, `warranties`, `followUps`).
+  - Implemented `Login.jsx` (Sign In + Create Account), `AuthContext.jsx` (`login`, `register`, `logout`, `localStorage` session), `ProtectedRoute.jsx`, `router.jsx` route protection, and `Navbar`/`ProfileDropdown` Sign Out redirect (merged into `main`).
+
+### Remaining 2-Day Roadmap (Day 2 & Day 3)
+
+| Day | Member 1 — Aarzoo | Member 2 — Khwaish | Member 3 — Lovish |
+| --- | --- | --- | --- |
+| **Day 2 (Next)** | • Connect `Customers` CRUD & `Profile` to JSON Server (`/customers`, `/users`)<br>• Handle loading, empty & error states<br>• Add API mock tests for Customers/Profile | • Connect `Devices`, `Interactions` & `Notifications` to JSON Server (`/devices`, `/interactions`, `/notifications`)<br>• Handle loading, empty, error states & notification mark-as-read | • Create fresh feature branch from latest `main`<br>• Connect `ServiceRequests`, `Warranty` & `FollowUps` to JSON Server (`/serviceRequests`, `/warranties`, `/followUps`) with loading/empty/error states<br>• Preserve `Settings` behavior & theme persistence |
+| **Day 3 (Final)** | • Run & verify full Jest suite (target 22+ tests)<br>• Verify Customers & Profile end-to-end | • Write module tests for Devices, Interactions & Notifications (min 2 each)<br>• Test API failure & retry handling | • Write Jest tests for `Login`, `ProtectedRoute`, `ServiceRequests`, `Warranty`, `FollowUps`, and `Settings` (min 12 tests)<br>• Final integration, `npm test` / `npm run lint` / `npm run build`, PR merge to `main`, and viva prep |
