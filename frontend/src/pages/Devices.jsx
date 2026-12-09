@@ -2,6 +2,7 @@ import { useAppData } from "../contexts/DataContext";
 import { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { FiPlus, FiEye, FiEdit2, FiTrash2, FiAlertCircle } from "react-icons/fi";
+import { get, post, put, patch, del } from "../services/api";
 import PageHeader from "../components/common/PageHeader/PageHeader";
 import Button from "../components/common/Button/Button";
 import Card from "../components/common/Card/Card";
@@ -12,15 +13,29 @@ import ViewDeviceModal from "../components/devices/ViewDeviceModal";
 import EditDeviceModal from "../components/devices/EditDeviceModal";
 import AddDeviceModal from "../components/devices/AddDeviceModal";
 
+function getNextDeviceId(deviceList) {
+  const maxNumber = deviceList.reduce((max, item) => {
+    const match = /^DEV-(\d+)$/i.exec(item?.id || "");
+    if (!match) return max;
+    const parsed = Number.parseInt(match[1], 10);
+    return Number.isNaN(parsed) ? max : Math.max(max, parsed);
+  }, 1000);
+  return `DEV-${maxNumber + 1}`;
+}
+
 function Devices() {
   const data = useAppData();
-    const location = useLocation();
+  const location = useLocation();
   const navigate = useNavigate();
 
-  // Shared application state
-  const devices = data.devices;
+  // Shared application state (customers & serviceRequests remain in DataContext)
   const customers = data.customers;
   const serviceRequests = data.serviceRequests;
+
+  // Devices API state
+  const [devices, setDevices] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState("");
 
   // Local filter states
   const [searchQuery, setSearchQuery] = useState("");
@@ -41,6 +56,41 @@ function Devices() {
       navigate(location.pathname, { replace: true, state: {} });
     }
   }, [location, navigate]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadDevices() {
+      try {
+        const fetchedDevices = await get("/devices", { signal: controller.signal });
+        setDevices(Array.isArray(fetchedDevices) ? fetchedDevices : []);
+        setErrorMsg("");
+      } catch (err) {
+        if (err.name === "AbortError") return;
+        setErrorMsg(err.message || "Failed to load devices from the server.");
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
+        }
+      }
+    }
+
+    loadDevices();
+    return () => controller.abort();
+  }, []);
+
+  const handleRetryFetch = async () => {
+    setIsLoading(true);
+    setErrorMsg("");
+    try {
+      const fetchedDevices = await get("/devices");
+      setDevices(Array.isArray(fetchedDevices) ? fetchedDevices : []);
+    } catch (err) {
+      setErrorMsg(err.message || "Failed to load devices from the server.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const showNotification = (msg) => {
     setNotificationMsg(msg);
@@ -102,27 +152,47 @@ function Devices() {
   });
 
   // Add Device Handler
-  const handleAddDeviceSubmit = (newDeviceData) => {
-    const nextIdNumber = 1000 + devices.length + 1;
-    const createdDevice = {
+  const handleAddDeviceSubmit = async (newDeviceData) => {
+    const newDevicePayload = {
       ...newDeviceData,
-      id: `DEV-${nextIdNumber}`,
+      id: getNextDeviceId(devices),
     };
 
-    data.actions.addDevice(createdDevice);
-    setIsAddModalOpen(false);
-    showNotification(`Device ${createdDevice.id} registered successfully.`);
+    try {
+      const createdDevice = await post("/devices", newDevicePayload);
+      setDevices((prev) => [createdDevice, ...prev]);
+      data.actions.addDevice(createdDevice);
+      setIsAddModalOpen(false);
+      setErrorMsg("");
+      showNotification(`Device ${createdDevice.id} registered successfully.`);
+    } catch (err) {
+      setIsAddModalOpen(false);
+      setErrorMsg(err.message || "Failed to register device.");
+    }
   };
 
   // Edit Device Handler
-  const handleEditDeviceSubmit = (updatedDeviceData) => {
-    data.actions.updateDevice(updatedDeviceData);
-    setEditingDevice(null);
-    showNotification(`Device ${updatedDeviceData.id} updated successfully.`);
+  const handleEditDeviceSubmit = async (updatedDeviceData) => {
+    try {
+      const savedDevice = await put(
+        `/devices/${encodeURIComponent(updatedDeviceData.id)}`,
+        updatedDeviceData
+      );
+      setDevices((prev) =>
+        prev.map((entry) => (entry.id === savedDevice.id ? savedDevice : entry))
+      );
+      data.actions.updateDevice(savedDevice);
+      setEditingDevice(null);
+      setErrorMsg("");
+      showNotification(`Device ${savedDevice.id} updated successfully.`);
+    } catch (err) {
+      setEditingDevice(null);
+      setErrorMsg(err.message || `Failed to update device ${updatedDeviceData.id}.`);
+    }
   };
 
   // Delete / Retire Device Handler
-  const handleDeleteOrRetire = (device) => {
+  const handleDeleteOrRetire = async (device) => {
     const hasActiveRequests = serviceRequests.some(
       (r) => r.deviceId === device.id && r.status !== "Resolved"
     );
@@ -133,13 +203,34 @@ function Devices() {
           `Device ${device.id} has active service requests pending resolution. Mark device as 'Retired' instead of permanently deleting?`
         )
       ) {
-        data.actions.retireDevice(device.id);
-        showNotification(`Device ${device.id} has been marked as Retired.`);
+        try {
+          const retiredDevice = await patch(
+            `/devices/${encodeURIComponent(device.id)}`,
+            { status: "Retired" }
+          );
+          setDevices((prev) =>
+            prev.map((entry) =>
+              entry.id === device.id ? retiredDevice : entry
+            )
+          );
+          data.actions.retireDevice(device.id);
+          setErrorMsg("");
+          showNotification(`Device ${device.id} has been marked as Retired.`);
+        } catch (err) {
+          setErrorMsg(err.message || `Failed to retire device ${device.id}.`);
+        }
       }
     } else {
       if (window.confirm(`Are you sure you want to remove device ${device.id}?`)) {
-        data.actions.deleteDevice(device.id);
-        showNotification(`Device ${device.id} deleted successfully.`);
+        try {
+          await del(`/devices/${encodeURIComponent(device.id)}`);
+          setDevices((prev) => prev.filter((entry) => entry.id !== device.id));
+          data.actions.deleteDevice(device.id);
+          setErrorMsg("");
+          showNotification(`Device ${device.id} deleted successfully.`);
+        } catch (err) {
+          setErrorMsg(err.message || `Failed to delete device ${device.id}.`);
+        }
       }
     }
   };
@@ -232,6 +323,24 @@ function Devices() {
         </div>
       )}
 
+      {errorMsg && (
+        <div
+          role="alert"
+          className="p-4 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 rounded-xl text-xs font-medium flex items-center justify-between gap-3"
+        >
+          <span className="flex items-center gap-2">
+            <FiAlertCircle size={16} /> {errorMsg}
+          </span>
+          <button
+            type="button"
+            onClick={handleRetryFetch}
+            className="px-2.5 py-1 rounded-lg border border-rose-300 dark:border-rose-700 bg-white dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-200 font-semibold transition-colors cursor-pointer shrink-0"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
       {/* Search & Filters Toolbar */}
       <Card>
         <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
@@ -293,12 +402,20 @@ function Devices() {
       </Card>
 
       {/* Devices Data Table */}
-      <DataTable
-        columns={columns}
-        data={tableData}
-        minWidth="min-w-[960px]"
-        emptyMessage="No devices found matching your criteria."
-      />
+      {isLoading ? (
+        <Card>
+          <div className="py-10 text-center text-sm font-medium text-slate-500 dark:text-slate-400">
+            Loading devices...
+          </div>
+        </Card>
+      ) : (
+        <DataTable
+          columns={columns}
+          data={tableData}
+          minWidth="min-w-[960px]"
+          emptyMessage="No devices found matching your criteria."
+        />
+      )}
 
       {/* View Device Details Modal */}
       {viewingDevice && (

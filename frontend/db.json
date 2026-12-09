@@ -38,7 +38,96 @@
     }
   ],
   "customers": [],
-  "devices": [],
+  "devices": [
+    {
+      "id": "DEV-1001",
+      "name": "MacBook Pro 16\"",
+      "model": "Apple M2 Max (32GB / 1TB)",
+      "customerId": "CUST-001",
+      "type": "Laptop",
+      "status": "Retired",
+      "warranty": "Active",
+      "serialNumber": "C02FX390MD6R",
+      "purchaseDate": "2024-01-15"
+    },
+    {
+      "id": "DEV-1002",
+      "name": "iPhone 15 Pro",
+      "model": "256GB Natural Titanium",
+      "customerId": "CUST-001",
+      "type": "Smartphone",
+      "status": "Active",
+      "warranty": "Expiring Soon",
+      "serialNumber": "F17GL901PQ2A",
+      "purchaseDate": "2023-09-22"
+    },
+    {
+      "id": "DEV-1003",
+      "name": "Dell XPS 15",
+      "model": "i9-13900H (32GB / 1TB RTX 4060)",
+      "customerId": "CUST-002",
+      "type": "Laptop",
+      "status": "Active",
+      "warranty": "Expired",
+      "serialNumber": "DL-8840192-X",
+      "purchaseDate": "2022-04-10"
+    },
+    {
+      "id": "DEV-1004",
+      "name": "iPad Pro 12.9\"",
+      "model": "M2 Cellular 512GB Space Gray",
+      "customerId": "CUST-002",
+      "type": "Tablet",
+      "status": "Active",
+      "warranty": "Active",
+      "serialNumber": "DMPZ9021LX99",
+      "purchaseDate": "2023-11-05"
+    },
+    {
+      "id": "DEV-1005",
+      "name": "HP LaserJet Enterprise",
+      "model": "M608dn Mono Printer",
+      "customerId": "CUST-005",
+      "type": "Printer",
+      "status": "Retired",
+      "warranty": "Expired",
+      "serialNumber": "CNB8G31023",
+      "purchaseDate": "2020-06-18"
+    },
+    {
+      "id": "DEV-1006",
+      "name": "ThinkPad X1 Carbon",
+      "model": "Gen 11 i7-1365U (16GB / 512GB)",
+      "customerId": "CUST-004",
+      "type": "Laptop",
+      "status": "Active",
+      "warranty": "Active",
+      "serialNumber": "PF-4A9011X",
+      "purchaseDate": "2024-03-01"
+    },
+    {
+      "id": "DEV-1007",
+      "name": "Apple Watch Ultra 2",
+      "model": "49mm Titanium Case with Ocean Band",
+      "customerId": "CUST-003",
+      "type": "Smartwatch",
+      "status": "Active",
+      "warranty": "Active",
+      "serialNumber": "G6VZQ119P0",
+      "purchaseDate": "2023-10-14"
+    },
+    {
+      "id": "DEV-1008",
+      "name": "iMac 24\"",
+      "model": "M3 8-Core CPU 16GB",
+      "customerId": "CUST-004",
+      "type": "Desktop",
+      "status": "Active",
+      "warranty": "Active",
+      "serialNumber": "C02J8019M3P",
+      "purchaseDate": "2024-02-20"
+    }
+  ],
   "interactions": [],
   "notifications": [],
   "serviceRequests": [
