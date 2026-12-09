@@ -34,7 +34,7 @@
 | Member | Role | Assigned Modules & Responsibilities | Primary Owned / Assigned Files | Feature Branch |
 | --- | --- | --- | --- | --- |
 | **Member 1 — Aarzoo** | **Testing Lead** | • Configure Jest + React Testing Library + shared test setup<br>• Integrate `Customers` CRUD & `Profile` with JSON Server<br>• Execute & verify full test suite (min 2 tests/module) | `frontend/jest.config.cjs`, `frontend/jest.setup.cjs`, `frontend/babel.config.cjs`<br>`frontend/src/pages/Customers.jsx`, `AddCustomer.jsx`, `CustomerDetails.jsx`, `Profile.jsx`<br>`frontend/src/components/customers/*`<br>`frontend/src/pages/Customers.test.jsx`, `Profile.test.jsx` | `feature/customers-profile-testing` |
-| **Member 2 — Khwaish** | **API Setup Lead** | • Set up JSON Server, shared `db.json` schema & `API_DOCUMENTATION.md`<br>• Maintain shared Axios API helper (`src/services/api.js`)<br>• Integrate `Devices`, `Interactions` & `Notifications` with JSON Server + write module tests | `frontend/db.json` (structure + `devices`, `interactions`, `notifications`)<br>`frontend/src/services/api.js`, `frontend/API_DOCUMENTATION.md`<br>`frontend/src/pages/Devices.jsx`, `Interactions.jsx`<br>`frontend/src/components/devices/*`, `interactions/*`, `NotificationDropdown.jsx` | `feature/devices-interactions-notifications` |
+| **Member 2 — Khwaish** | **API Setup Lead** | • Set up JSON Server, shared `db.json` schema & API docs<br>• Maintain shared Axios API helper (`src/services/api.js`)<br>• Integrate `Devices`, `Interactions` & `Notifications` with JSON Server + write module tests | `frontend/db.json` (structure + `devices`, `interactions`, `notifications`)<br>`frontend/src/services/api.js`<br>`frontend/src/pages/Devices.jsx`, `Interactions.jsx`<br>`frontend/src/components/devices/*`, `interactions/*`, `NotificationDropdown.jsx` | `feature/devices-interactions-notifications` |
 | **Member 3 — Lovish** | **Authentication Lead** | • Build `Login` page (`Sign In` + `Create Account` registration), update `AuthContext` (`user`, `loading`, `login()`, `register()`, `logout()`), `ProtectedRoute`, `router.jsx`, & `Navbar`/`ProfileDropdown` logout<br>• Integrate `ServiceRequests`, `Warranty` & `FollowUps` with JSON Server + preserve `Settings`<br>• Write Auth, ProtectedRoute & assigned module tests | `frontend/db.json` (`users`, `serviceRequests`, `warranties`, `followUps`)<br>`frontend/src/pages/Login.jsx`, `ServiceRequests.jsx`, `Warranty.jsx`, `FollowUps.jsx`, `Settings.jsx`<br>`frontend/src/contexts/AuthContext.jsx`, `frontend/src/router.jsx`<br>`frontend/src/components/common/ProtectedRoute/ProtectedRoute.jsx`, `layout/Navbar.jsx`, `ProfileDropdown.jsx`<br>`frontend/src/components/serviceRequests/*`, `warranty/*`, `followUps/*` | `feature/service-warranty-followups-auth` (Auth branch: `feature/auth-login`) |
 | **Shared / Core** | **All Members** | • Coordinate changes on shared layout, data context, styles & package config before committing | `frontend/package.json`, `frontend/eslint.config.js`, `frontend/src/main.jsx`, `frontend/src/index.css`, `frontend/src/contexts/DataContext.jsx`, `ThemeContext.jsx`, `frontend/src/pages/Dashboard.jsx`, `frontend/src/components/dashboard/*`, `common/*`, `utils/validation.js`, `data/initialData.js` | PRs into `main` |
 
@@ -83,7 +83,61 @@ Run inside `frontend/`:
 - **Base URL:** `http://localhost:3001`
 - **Mock DB file:** [`frontend/db.json`](frontend/db.json)
 - **Shared API helper:** [`frontend/src/services/api.js`](frontend/src/services/api.js) (Axios-backed `get`, `post`, `put`, `patch`, `del`, `request` with standardized HTTP error handling)
-- **Endpoint reference:** See [`frontend/API_DOCUMENTATION.md`](frontend/API_DOCUMENTATION.md) for all endpoints and examples.
+
+### Available Endpoints
+
+All collections are stored in [`frontend/db.json`](frontend/db.json) and exposed via JSON Server:
+
+| Endpoint | Purpose | Supported HTTP Methods |
+| --- | --- | --- |
+| `/users` | Manage staff/user accounts and roles | `GET`, `POST`, `PUT`, `PATCH`, `DELETE` |
+| `/customers` | Manage customer profiles and contact details | `GET`, `POST`, `PUT`, `PATCH`, `DELETE` |
+| `/devices` | Manage registered devices, models, statuses, and customer assignments | `GET`, `POST`, `PUT`, `PATCH`, `DELETE` |
+| `/interactions` | Manage customer communication logs across channels (`Phone Call`, `WhatsApp`, `Email`, `Service Visit`) | `GET`, `POST`, `PUT`, `PATCH`, `DELETE` |
+| `/notifications` | Manage application alerts, unread states, and dismissed notifications | `GET`, `POST`, `PUT`, `PATCH`, `DELETE` |
+| `/serviceRequests` | Manage device repair/service tickets and status timelines | `GET`, `POST`, `PUT`, `PATCH`, `DELETE` |
+| `/warranties` | Manage warranty plans, expiry dates, and claims | `GET`, `POST`, `PUT`, `PATCH`, `DELETE` |
+| `/followUps` | Manage scheduled customer follow-up tasks and completion logs | `GET`, `POST`, `PUT`, `PATCH`, `DELETE` |
+
+### Supported HTTP Methods
+
+JSON Server provides full REST CRUD operations on every top-level resource array in `db.json`:
+
+- `GET /<resource>` — List all records (supports query filters like `?customerId=CUST-001` or `?email=alex.morgan@devicenexus.io`)
+- `GET /<resource>/:id` — Fetch a single record by `id`
+- `POST /<resource>` — Create a new record (requires `Content-Type: application/json`)
+- `PUT /<resource>/:id` — Replace an entire record by `id`
+- `PATCH /<resource>/:id` — Partially update fields of a record by `id`
+- `DELETE /<resource>/:id` — Delete a record by `id`
+
+### How to Test the Endpoints
+
+**Option 1: Browser or `curl`**
+
+```bash
+curl http://localhost:3001/devices
+curl http://localhost:3001/interactions
+curl http://localhost:3001/notifications
+```
+
+**Option 2: PowerShell (`Invoke-RestMethod`)**
+
+```powershell
+Invoke-RestMethod http://localhost:3001/devices
+Invoke-RestMethod http://localhost:3001/interactions
+Invoke-RestMethod http://localhost:3001/notifications
+```
+
+**Option 3: Using the Shared API Helper (`frontend/src/services/api.js`)**
+
+```javascript
+import { get, post, patch, del } from "./services/api";
+
+const devices = await get("/devices");
+const created = await post("/devices", { id: "DEV-1009", name: "Surface Pro 9" });
+const updated = await patch("/devices/DEV-1009", { status: "Inactive" });
+await del("/devices/DEV-1009");
+```
 
 ### `db.json` Collections & Team Notes
 
@@ -158,7 +212,6 @@ There is one entry point (`main.jsx`). Pages are loaded through `router.jsx`.
 | Shared Regex and length checks | `frontend/src/utils/validation.js` |
 | Initial demo seed records | `frontend/src/data/initialData.js` |
 | Shared API helper (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`) | `frontend/src/services/api.js` |
-| API endpoint and JSON Server documentation | `frontend/API_DOCUMENTATION.md` |
 | JSON Server mock database collections | `frontend/db.json` |
 | Theme preference (`Dark` / `Light`) | `frontend/src/contexts/ThemeContext.jsx` |
 | Demo user session and profile | `frontend/src/contexts/AuthContext.jsx` |
@@ -233,7 +286,6 @@ These URLs open a filtered view or a specific detail dialog directly:
 DeviceNexus/
 ├── README.md
 └── frontend/
-    ├── API_DOCUMENTATION.md
     ├── db.json
     ├── eslint.config.js
     ├── index.html
@@ -289,7 +341,7 @@ DeviceNexus/
 ### Completed (Day 1 + Auth Setup)
 
 - **Member 1 (Aarzoo):** Jest + React Testing Library setup (`jest.config.cjs`, `jest.setup.cjs`, `babel.config.cjs`) and initial tests (`Customers.test.jsx`, `Profile.test.jsx` — 8 passing tests).
-- **Member 2 (Khwaish):** JSON Server setup, `db.json` base schema, `src/services/api.js` helper, and `API_DOCUMENTATION.md`.
+- **Member 2 (Khwaish):** JSON Server setup, `db.json` base schema, `src/services/api.js` helper, and API endpoint documentation (merged into this `README.md`).
 - **Member 3 (Lovish):**
   - Consolidated root `README.md`, added `"server"` script, fixed ESLint Jest globals, upgraded `api.js` internally to **Axios**, and seeded `db.json` (`users`, `serviceRequests`, `warranties`, `followUps`).
   - Implemented `Login.jsx` (Sign In + Create Account), `AuthContext.jsx` (`login`, `register`, `logout`, `localStorage` session), `ProtectedRoute.jsx`, `router.jsx` route protection, and `Navbar`/`ProfileDropdown` Sign Out redirect (merged into `main`).
