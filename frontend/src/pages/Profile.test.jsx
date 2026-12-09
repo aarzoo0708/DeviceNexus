@@ -1,7 +1,14 @@
+import { jest } from "@jest/globals";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import Profile from "./Profile";
-import { AuthProvider } from "../contexts/AuthContext";
+
+jest.unstable_mockModule("../services/api", () => ({
+  get: jest.fn(),
+  post: jest.fn(),
+}));
+
+const { default: Profile } = await import("./Profile");
+const { AuthProvider } = await import("../contexts/AuthContext");
 
 describe("Profile page", () => {
   test("renders successfully", () => {

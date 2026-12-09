@@ -37,6 +37,7 @@ export function DataProvider({ children }) {
   const [data, setData] = useState(() => Object.fromEntries(
     Object.entries(collections).map(([name, [key, seed]]) => [name, loadCollection(key, seed)])
   ));
+  const [customersLoaded, setCustomersLoaded] = useState(false);
 
   useEffect(() => {
     try {
@@ -54,6 +55,10 @@ export function DataProvider({ children }) {
   }));
 
   const actions = {
+    loadCustomers: (items) => {
+      update("customers", () => items);
+      setCustomersLoaded(true);
+    },
     addCustomer: (item) => update("customers", (list) => [item, ...list]),
     updateCustomer: (item) => update("customers", (list) => list.map((entry) => entry.id === item.id ? { ...entry, ...item } : entry)),
     addDevice: (item) => update("devices", (list) => [item, ...list]),
@@ -94,7 +99,7 @@ export function DataProvider({ children }) {
     },
   };
 
-  return <DataContext.Provider value={{ ...data, actions }}>{children}</DataContext.Provider>;
+  return <DataContext.Provider value={{ ...data, customersLoaded, actions }}>{children}</DataContext.Provider>;
 }
 
 export function useAppData() {

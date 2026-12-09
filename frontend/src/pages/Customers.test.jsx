@@ -1,24 +1,53 @@
 import { MemoryRouter, Route, Routes } from "react-router";
+import { jest } from "@jest/globals";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import Customers from "./Customers";
-import AddCustomer from "./AddCustomer";
-import { DataProvider } from "../contexts/DataContext";
+import { DataProvider, useAppData } from "../contexts/DataContext";
+import { initialCustomers } from "../data/initialData";
+
+jest.unstable_mockModule("../services/api", () => ({
+  get: jest.fn(),
+  post: jest.fn(),
+}));
+
+const { get, post } = await import("../services/api");
+const { default: Customers } = await import("./Customers");
+const { default: AddCustomer } = await import("./AddCustomer");
+
+function CustomerCount() {
+  const { customers } = useAppData();
+  return <span data-testid="customer-count">{customers.length}</span>;
+}
+
+function CustomerRoutes() {
+  return (
+    <>
+      <Routes>
+        <Route path="/customers" element={<Customers />} />
+        <Route path="/customers/add" element={<AddCustomer />} />
+      </Routes>
+      <CustomerCount />
+    </>
+  );
+}
+
+async function fillCustomerForm(user) {
+  await user.type(screen.getByLabelText("Full Name *"), "Taylor Newperson");
+  await user.type(screen.getByLabelText("Email Address *"), "taylor.newperson@example.com");
+  await user.type(screen.getByLabelText("Phone Number *"), "9876501234");
+  await user.type(screen.getByLabelText("Address *"), "123 College Road");
+}
 
 describe("Customers page", () => {
-  test("renders successfully", () => {
-    render(
-      <DataProvider>
-        <MemoryRouter>
-          <Customers />
-        </MemoryRouter>
-      </DataProvider>
-    );
-
-    expect(screen.getByText("Add Customer")).toBeInTheDocument();
+  beforeEach(() => {
+    localStorage.removeItem("devicenexus_customers");
+    get.mockClear();
+    post.mockReset();
+    get.mockResolvedValue(initialCustomers);
+    post.mockImplementation(async (_endpoint, customer) => ({ ...customer, id: 101 }));
   });
 
-  test("displays the Customers heading", () => {
+  test("renders successfully", async () => {
     render(
       <DataProvider>
         <MemoryRouter>
@@ -27,7 +56,64 @@ describe("Customers page", () => {
       </DataProvider>
     );
 
-    expect(screen.getByRole("heading", { name: "Customers" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Add Customer" })).toBeInTheDocument();
+  });
+
+  test("displays the Customers heading", async () => {
+    render(
+      <DataProvider>
+        <MemoryRouter>
+          <Customers />
+        </MemoryRouter>
+      </DataProvider>
+    );
+
+    expect(await screen.findByRole("heading", { name: "Customers" })).toBeInTheDocument();
+  });
+
+  test("fetches and displays customers from the API", async () => {
+    render(
+      <DataProvider>
+        <MemoryRouter>
+          <Customers />
+        </MemoryRouter>
+      </DataProvider>
+    );
+
+    expect(await screen.findByText("Rahul Sharma")).toBeInTheDocument();
+    expect(get).toHaveBeenCalledWith("/customers", expect.objectContaining({ signal: expect.any(AbortSignal) }));
+  });
+
+  test("shows an error and retries when the API request fails", async () => {
+    const user = userEvent.setup();
+    get.mockRejectedValueOnce(new Error("Server unavailable"));
+
+    render(
+      <DataProvider>
+        <MemoryRouter>
+          <Customers />
+        </MemoryRouter>
+      </DataProvider>
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Server unavailable");
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+    expect(await screen.findByText("Rahul Sharma")).toBeInTheDocument();
+    expect(get).toHaveBeenCalledTimes(2);
+  });
+
+  test("shows the empty state when the API returns no customers", async () => {
+    get.mockResolvedValueOnce([]);
+
+    render(
+      <DataProvider>
+        <MemoryRouter>
+          <Customers />
+        </MemoryRouter>
+      </DataProvider>
+    );
+
+    expect(await screen.findByText("No customers found.")).toBeInTheDocument();
   });
 
   test("opens the Add Customer form", async () => {
@@ -36,10 +122,7 @@ describe("Customers page", () => {
     render(
       <DataProvider>
         <MemoryRouter initialEntries={["/customers"]}>
-          <Routes>
-            <Route path="/customers" element={<Customers />} />
-            <Route path="/customers/add" element={<AddCustomer />} />
-          </Routes>
+          <CustomerRoutes />
         </MemoryRouter>
       </DataProvider>
     );
@@ -55,22 +138,43 @@ describe("Customers page", () => {
     render(
       <DataProvider>
         <MemoryRouter initialEntries={["/customers"]}>
-          <Routes>
-            <Route path="/customers" element={<Customers />} />
-            <Route path="/customers/add" element={<AddCustomer />} />
-          </Routes>
+          <CustomerRoutes />
         </MemoryRouter>
       </DataProvider>
     );
 
     await user.click(screen.getByRole("button", { name: "Add Customer" }));
-    await user.type(screen.getByLabelText("Full Name *"), "Taylor Newperson");
-    await user.type(screen.getByLabelText("Email Address *"), "taylor.newperson@example.com");
-    await user.type(screen.getByLabelText("Phone Number *"), "9876501234");
-    await user.type(screen.getByLabelText("Address *"), "123 College Road");
+    await fillCustomerForm(user);
     await user.click(screen.getByRole("button", { name: "Add Customer" }));
 
-    expect(screen.getByText("Taylor Newperson")).toBeInTheDocument();
+    expect(await screen.findByText("Taylor Newperson")).toBeInTheDocument();
+    expect(post).toHaveBeenCalledWith("/customers", expect.objectContaining({
+      name: "Taylor Newperson",
+      email: "taylor.newperson@example.com",
+    }));
+    expect(screen.getByTestId("customer-count")).toHaveTextContent("6");
+  });
+
+  test("keeps the form open and does not update Context when POST fails", async () => {
+    const user = userEvent.setup();
+    post.mockRejectedValueOnce(new Error("Server unavailable"));
+
+    render(
+      <DataProvider>
+        <MemoryRouter initialEntries={["/customers"]}>
+          <CustomerRoutes />
+        </MemoryRouter>
+      </DataProvider>
+    );
+
+    await user.click(await screen.findByRole("button", { name: "Add Customer" }));
+    await fillCustomerForm(user);
+    await user.click(screen.getByRole("button", { name: "Add Customer" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Server unavailable");
+    expect(screen.getByLabelText("Full Name *")).toHaveValue("Taylor Newperson");
+    expect(screen.getByTestId("customer-count")).toHaveTextContent("5");
+    expect(screen.queryByText("Taylor Newperson")).not.toBeInTheDocument();
   });
 
   test("shows validation errors when required fields are empty", async () => {

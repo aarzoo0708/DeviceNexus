@@ -2,6 +2,7 @@ import { useAppData } from "../contexts/DataContext";
 import { validateName, validateEmail, validatePhone, validateText } from "../utils/validation";
 import { useState } from "react";
 import { useNavigate } from "react-router";
+import { post } from "../services/api";
 import { FiArrowLeft } from "react-icons/fi";
 import PageHeader from "../components/common/PageHeader/PageHeader";
 import Button from "../components/common/Button/Button";
@@ -23,6 +24,7 @@ function AddCustomer() {
   });
 
   const [errors, setErrors] = useState({});
+  const [apiError, setApiError] = useState("");
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -32,6 +34,7 @@ function AddCustomer() {
     if (errors[name]) {
       setErrors((prev) => ({ ...prev, [name]: null }));
     }
+    if (apiError) setApiError("");
   };
 
   const validate = () => {
@@ -60,15 +63,11 @@ function AddCustomer() {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (validate()) {
-      const nextNumber = customers.length + 1;
-      const newId = `CUST-${String(nextNumber).padStart(3, "0")}`;
-
       const newCustomer = {
-        id: newId,
         name: formData.name.trim(),
         email: formData.email.trim(),
         phone: formData.phone.trim(),
@@ -82,8 +81,17 @@ function AddCustomer() {
         }),
       };
 
-      data.actions.addCustomer(newCustomer);
-      navigate("/customers");
+      setApiError("");
+      try {
+        const createdCustomer = await post("/customers", newCustomer);
+        if (!createdCustomer || createdCustomer.id === undefined) {
+          throw new Error("The server did not return the new customer ID.");
+        }
+        data.actions.addCustomer(createdCustomer);
+        navigate("/customers");
+      } catch (err) {
+        setApiError(err.message || "Could not add customer. Please try again.");
+      }
     }
   };
 
@@ -104,6 +112,11 @@ function AddCustomer() {
 
       <Card>
         <div className="p-1">
+          {apiError && (
+            <p className="mb-4 text-sm text-rose-600 dark:text-rose-400" role="alert">
+              {apiError}
+            </p>
+          )}
           <CustomerForm
             formData={formData}
             errors={errors}
