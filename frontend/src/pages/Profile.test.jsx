@@ -1,5 +1,5 @@
 import { jest } from "@jest/globals";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 jest.unstable_mockModule("../services/api", () => ({
@@ -8,7 +8,7 @@ jest.unstable_mockModule("../services/api", () => ({
   put: jest.fn(),
 }));
 
-const { put } = await import("../services/api");
+const { get, put } = await import("../services/api");
 const { default: Profile } = await import("./Profile");
 const { AuthProvider, useAuth } = await import("../contexts/AuthContext");
 
@@ -37,7 +37,7 @@ function ProfileWithSession() {
 }
 
 async function changeProfileName(user, name) {
-  await user.click(screen.getByRole("button", { name: "Edit Profile" }));
+  await user.click(await screen.findByRole("button", { name: "Edit Profile" }));
   const nameInput = screen.getByDisplayValue("Alex Morgan");
   await user.clear(nameInput);
   await user.type(nameInput, name);
@@ -46,21 +46,23 @@ async function changeProfileName(user, name) {
 describe("Profile page", () => {
   beforeEach(() => {
     localStorage.setItem("devicenexus_user", JSON.stringify(testUser));
+    get.mockReset();
     put.mockReset();
+    get.mockResolvedValue(testUser);
     put.mockImplementation(async (_endpoint, profile) => profile);
   });
 
-  test("renders successfully", () => {
+  test("renders successfully", async () => {
     render(
       <AuthProvider>
         <Profile />
       </AuthProvider>
     );
 
-    expect(screen.getByText("Edit Profile")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Edit Profile" })).toBeInTheDocument();
   });
 
-  test("displays the User Profile heading", () => {
+  test("displays the User Profile heading", async () => {
     render(
       <AuthProvider>
         <Profile />
@@ -68,6 +70,67 @@ describe("Profile page", () => {
     );
 
     expect(screen.getByRole("heading", { name: "User Profile" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Edit Profile" })).toBeInTheDocument();
+  });
+
+  test("fetches and displays the complete profile from the users endpoint", async () => {
+    get.mockResolvedValueOnce({
+      ...testUser,
+      name: "Server Name",
+      email: "server@example.com",
+      phone: "9876543219",
+      department: "Server Department",
+      password: "never-display-this",
+    });
+
+    render(<ProfileWithSession />);
+
+    expect(await screen.findByRole("heading", { name: "Server Name" })).toBeInTheDocument();
+    expect(screen.getAllByText("server@example.com").length).toBeGreaterThan(0);
+    expect(screen.getByText("9876543219")).toBeInTheDocument();
+    expect(screen.getByText("Server Department")).toBeInTheDocument();
+    expect(screen.queryByText("never-display-this")).not.toBeInTheDocument();
+    expect(screen.getByTestId("session-name")).toHaveTextContent("Alex Morgan");
+    expect(get).toHaveBeenCalledWith("/users/USR-001", expect.objectContaining({ signal: expect.any(AbortSignal) }));
+  });
+
+  test("shows a fetch error and retry option when GET fails", async () => {
+    get.mockRejectedValueOnce(new Error("Profile fetch failed"));
+
+    render(<ProfileWithSession />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Profile fetch failed");
+    expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
+  });
+
+  test("shows a loading state while the profile request is pending", async () => {
+    let resolveRequest;
+    const pendingRequest = new Promise((resolve) => {
+      resolveRequest = resolve;
+    });
+    get.mockReturnValueOnce(pendingRequest);
+
+    render(<ProfileWithSession />);
+
+    expect(screen.getByRole("status")).toHaveTextContent("Loading profile...");
+    await act(async () => {
+      resolveRequest(testUser);
+      await pendingRequest;
+    });
+    expect(await screen.findByRole("button", { name: "Edit Profile" })).toBeInTheDocument();
+  });
+
+  test("retries a failed profile fetch", async () => {
+    const user = userEvent.setup();
+    get.mockRejectedValueOnce(new Error("Profile fetch failed"));
+
+    render(<ProfileWithSession />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Profile fetch failed");
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+
+    expect(await screen.findByRole("button", { name: "Edit Profile" })).toBeInTheDocument();
+    expect(get).toHaveBeenCalledTimes(2);
   });
 
   test("updates the profile name", async () => {
@@ -79,7 +142,7 @@ describe("Profile page", () => {
       </AuthProvider>
     );
 
-    await user.click(screen.getByRole("button", { name: "Edit Profile" }));
+    await user.click(await screen.findByRole("button", { name: "Edit Profile" }));
 
     const nameInput = screen.getByDisplayValue("Alex Morgan");
     await user.clear(nameInput);

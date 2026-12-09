@@ -35,6 +35,14 @@
       "password": "demo123",
       "phone": "9876543213",
       "department": "Customer Support"
+    },
+    {
+      "id": "CBB_vba",
+      "name": "Aarzoo",
+      "email": "aarzooxbajaj@gmail.com",
+      "role": "Service Executive",
+      "phone": "+91 0875567896",
+      "department": "Service Operations"
     }
   ],
   "customers": [],

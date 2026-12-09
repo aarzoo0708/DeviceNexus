@@ -1,6 +1,6 @@
 import { validateName, validateEmail, validatePhone, validateText } from "../utils/validation";
-import { useState } from "react";
-import { put } from "../services/api";
+import { useEffect, useState } from "react";
+import { get, put } from "../services/api";
 import {
   FiEdit2,
   FiCheck,
@@ -13,27 +13,92 @@ import Button from "../components/common/Button/Button";
 import Card from "../components/common/Card/Card";
 import { useAuth } from "../contexts/AuthContext";
 
+function safeProfileData(profile, fallbackRole) {
+  return {
+    id: profile.id,
+    name: profile.name,
+    email: profile.email,
+    role: profile.role || fallbackRole,
+    phone: profile.phone,
+    department: profile.department,
+  };
+}
+
 function Profile() {
   const { user, login } = useAuth();
   const [isEditing, setIsEditing] = useState(false);
+  const [fetchedProfile, setFetchedProfile] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [fetchError, setFetchError] = useState("");
+  const [retryCount, setRetryCount] = useState(0);
 
   const [extraProfile, setExtraProfile] = useState({
     phone: user?.phone || "9876543210",
     department: user?.department || "Customer Service & Field Engineering",
   });
 
-  const profileData = {
-    name: user?.name || "Alex Morgan",
-    email: user?.email || "alex.morgan@devicenexus.com",
-    role: user?.role || "Service Lead",
-    phone: extraProfile.phone,
-    department: extraProfile.department,
-  };
-
-  const [editData, setEditData] = useState(profileData);
   const [errors, setErrors] = useState({});
   const [successMsg, setSuccessMsg] = useState("");
   const [apiError, setApiError] = useState("");
+
+  useEffect(() => {
+    if (user?.id === undefined || user?.id === null) {
+      setIsLoading(false);
+      setFetchError("Cannot load profile because the signed-in user has no server ID.");
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    let isActive = true;
+
+    async function loadProfile() {
+      setIsLoading(true);
+      setFetchError("");
+      try {
+        const result = await get(`/users/${encodeURIComponent(user.id)}`, {
+          signal: controller.signal,
+        });
+        if (
+          !result ||
+          String(result.id) !== String(user.id) ||
+          !result.name ||
+          !result.email ||
+          typeof result.phone !== "string" ||
+          typeof result.department !== "string"
+        ) {
+          throw new Error("The server returned incomplete profile data.");
+        }
+
+        if (isActive) {
+          const safeProfile = safeProfileData(result, "Service Executive");
+          setFetchedProfile(safeProfile);
+          setExtraProfile({ phone: safeProfile.phone, department: safeProfile.department });
+        }
+      } catch (err) {
+        if (isActive && err.name !== "CanceledError" && err.name !== "AbortError") {
+          setFetchError(err.message || "Could not load profile.");
+        }
+      } finally {
+        if (isActive) setIsLoading(false);
+      }
+    }
+
+    loadProfile();
+    return () => {
+      isActive = false;
+      controller.abort();
+    };
+  }, [user?.id, retryCount]);
+
+  const userProfile = fetchedProfile || user;
+  const profileData = {
+    name: userProfile?.name || "Alex Morgan",
+    email: userProfile?.email || "alex.morgan@devicenexus.com",
+    role: userProfile?.role || "Service Lead",
+    phone: fetchedProfile?.phone || extraProfile.phone,
+    department: fetchedProfile?.department || extraProfile.department,
+  };
+  const [editData, setEditData] = useState(profileData);
 
   const handleEdit = () => {
     setEditData(profileData);
@@ -89,7 +154,9 @@ function Profile() {
         throw new Error("The server did not return the updated profile.");
       }
 
-      setExtraProfile({ phone: savedUser.phone, department: savedUser.department });
+      const safeSavedUser = safeProfileData(savedUser, profileUpdate.role);
+      setFetchedProfile(safeSavedUser);
+      setExtraProfile({ phone: safeSavedUser.phone, department: safeSavedUser.department });
       login(savedUser);
       setIsEditing(false);
       setSuccessMsg("Profile updated successfully.");
@@ -107,6 +174,37 @@ function Profile() {
     }
     if (apiError) setApiError("");
   };
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="User Profile"
+          description="View and update your active operator account and personal details."
+        />
+        <div role="status" className="p-6 text-sm text-slate-500 dark:text-slate-400">
+          Loading profile...
+        </div>
+      </div>
+    );
+  }
+
+  if (fetchError) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="User Profile"
+          description="View and update your active operator account and personal details."
+        />
+        <div role="alert" className="p-4 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/30 text-sm font-medium">
+          {fetchError}
+        </div>
+        <Button variant="outline" onClick={() => setRetryCount((count) => count + 1)}>
+          Retry
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
