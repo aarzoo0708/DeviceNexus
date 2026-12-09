@@ -148,6 +148,24 @@ await del("/devices/DEV-1009");
 > - **After pulling latest `main`:** Run `cd frontend && npm install` so `axios`, `jest`, and `json-server@0.17.4` (`npm run server`) stay in sync locally.
 > - **`json-server@0.17.4` script flag (`--foreignKeySuffix _id`):** Prevents `json-server`'s default `*Id` cascade cleanup from deleting records referencing `customerId` while the `customers` collection in `db.json` is empty.
 
+### Customers API Integration
+
+The Customers page loads its list with `GET /customers` through the shared Axios helper in `frontend/src/services/api.js`. It shows a loading message while the request is in progress, an error message with a Retry button if the request fails, and `No customers found.` when the API successfully returns an empty list. The fetched list is stored in `DataContext` for the current app session so other customer pages continue to use the shared customer state.
+
+The Add Customer form sends valid customer details with `POST /customers`. It uses the ID returned by JSON Server, adds the returned record to `DataContext` only after a successful request, and navigates back to the Customers list. If the request fails, the form stays open and shows the server error.
+
+To edit a customer, open the customer details page and select **Edit Customer**. The existing customer form is reused; valid changes are sent with `PUT /customers/:id` using the customer's existing ID and the full updated record. On success, the returned record replaces the matching customer in `DataContext` and the updated details are shown. If the request fails, an error is displayed, the edit form stays open, and Context is unchanged.
+
+To delete a customer, select **Delete Customer** on the customer details page and confirm the browser prompt. The page sends `DELETE /customers/:id` with the existing customer ID; after success, the customer is removed from `DataContext` and the app returns to the Customers list. If the request fails, an error is shown and the customer remains in Context and on the details page. Canceling the confirmation prompt sends no request.
+
+`frontend/db.json` currently has an empty `customers` collection. The existing demo customer seeds (`CUST-001` through `CUST-005`) remain in `frontend/src/data/initialData.js`, and other database records reference those IDs. The Customers integration does not automatically copy those seed records into the API database; a successful empty GET response is shown as empty.
+
+### Profile API Integration
+
+When the Profile page opens, it fetches the signed-in user's record with `GET /users/:id`, using the existing server ID. It displays the fetched profile fields and shows loading, error, and Retry states. Only complete data for the signed-in user's ID is used, and the GET response does not overwrite AuthContext or the local session. Passwords are excluded from the profile view.
+
+When a signed-in user saves profile changes, `Profile.jsx` sends the updated name, email, role, phone, and department with `PUT /users/:id`, using the existing user ID. Passwords are not included. On success, the returned user updates AuthContext and the local session, the updated profile remains visible, and the page shows its success message. If the request fails, the page shows an error, keeps the form open, and leaves the session unchanged.
+
 ### Completed Module API Integrations (`Devices` & `Interactions`)
 
 #### 1. Devices API Integration ([`frontend/src/pages/Devices.jsx`](frontend/src/pages/Devices.jsx))
