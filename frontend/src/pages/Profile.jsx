@@ -1,5 +1,6 @@
 import { validateName, validateEmail, validatePhone, validateText } from "../utils/validation";
 import { useState } from "react";
+import { put } from "../services/api";
 import {
   FiEdit2,
   FiCheck,
@@ -17,8 +18,8 @@ function Profile() {
   const [isEditing, setIsEditing] = useState(false);
 
   const [extraProfile, setExtraProfile] = useState({
-    phone: "9876543210",
-    department: "Customer Service & Field Engineering",
+    phone: user?.phone || "9876543210",
+    department: user?.department || "Customer Service & Field Engineering",
   });
 
   const profileData = {
@@ -32,11 +33,13 @@ function Profile() {
   const [editData, setEditData] = useState(profileData);
   const [errors, setErrors] = useState({});
   const [successMsg, setSuccessMsg] = useState("");
+  const [apiError, setApiError] = useState("");
 
   const handleEdit = () => {
     setEditData(profileData);
     setErrors({});
     setSuccessMsg("");
+    setApiError("");
     setIsEditing(true);
   };
 
@@ -61,21 +64,38 @@ function Profile() {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
-    if (validate()) {
-      setExtraProfile({
-        phone: editData.phone,
-        department: editData.department,
-      });
-      login({
-        name: editData.name,
-        role: editData.role,
-        email: editData.email,
-      });
+    if (!validate()) return;
+
+    if (user?.id === undefined || user?.id === null) {
+      setApiError("Cannot update profile because the signed-in user has no server ID.");
+      return;
+    }
+
+    const profileUpdate = {
+      id: user.id,
+      name: editData.name.trim(),
+      email: editData.email.trim(),
+      role: editData.role,
+      phone: editData.phone,
+      department: editData.department,
+    };
+
+    setApiError("");
+    try {
+      const savedUser = await put(`/users/${encodeURIComponent(user.id)}`, profileUpdate);
+      if (!savedUser || savedUser.id === undefined || savedUser.id === null) {
+        throw new Error("The server did not return the updated profile.");
+      }
+
+      setExtraProfile({ phone: savedUser.phone, department: savedUser.department });
+      login(savedUser);
       setIsEditing(false);
-      setSuccessMsg("Profile updated and synced with Demo User session.");
+      setSuccessMsg("Profile updated successfully.");
       setTimeout(() => setSuccessMsg(""), 3500);
+    } catch (err) {
+      setApiError(err.message || "Could not update profile. Please try again.");
     }
   };
 
@@ -85,6 +105,7 @@ function Profile() {
     if (errors[name]) {
       setErrors((prev) => ({ ...prev, [name]: "" }));
     }
+    if (apiError) setApiError("");
   };
 
   return (
@@ -105,6 +126,12 @@ function Profile() {
         <div className="p-4 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 flex items-center gap-3 text-sm font-medium">
           <FiCheck className="text-emerald-500 text-lg shrink-0" />
           <span>{successMsg}</span>
+        </div>
+      )}
+
+      {apiError && (
+        <div role="alert" className="p-4 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/30 text-sm font-medium">
+          {apiError}
         </div>
       )}
 
