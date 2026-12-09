@@ -99,6 +99,67 @@ describe("Customers page", () => {
     expect(get).toHaveBeenCalledWith("/customers", expect.objectContaining({ signal: expect.any(AbortSignal) }));
   });
 
+  test("searches customers with numeric IDs without throwing", async () => {
+    const user = userEvent.setup();
+    get.mockResolvedValueOnce([{ ...initialCustomers[0], id: 101 }]);
+
+    render(
+      <DataProvider>
+        <MemoryRouter>
+          <Customers />
+        </MemoryRouter>
+      </DataProvider>
+    );
+
+    expect(await screen.findByText("Rahul Sharma")).toBeInTheDocument();
+    const search = screen.getByRole("textbox", { name: /search by customer/i });
+    await user.type(search, "101");
+
+    expect(screen.getByText("Rahul Sharma")).toBeInTheDocument();
+    expect(screen.queryByText("Priya Kapoor")).not.toBeInTheDocument();
+  });
+
+  test("searches customers with string IDs", async () => {
+    const user = userEvent.setup();
+
+    render(
+      <DataProvider>
+        <MemoryRouter>
+          <Customers />
+        </MemoryRouter>
+      </DataProvider>
+    );
+
+    expect(await screen.findByText("Rahul Sharma")).toBeInTheDocument();
+    await user.type(screen.getByRole("textbox", { name: /search by customer/i }), "CUST-001");
+
+    expect(screen.getByText("Rahul Sharma")).toBeInTheDocument();
+    expect(screen.queryByText("Priya Kapoor")).not.toBeInTheDocument();
+  });
+
+  test("continues searching by customer name and email", async () => {
+    const user = userEvent.setup();
+
+    render(
+      <DataProvider>
+        <MemoryRouter>
+          <Customers />
+        </MemoryRouter>
+      </DataProvider>
+    );
+
+    expect(await screen.findByText("Rahul Sharma")).toBeInTheDocument();
+    const search = screen.getByRole("textbox", { name: /search by customer/i });
+    await user.type(search, "Rahul");
+    expect(screen.getByText("Rahul Sharma")).toBeInTheDocument();
+    expect(screen.queryByText("Priya Kapoor")).not.toBeInTheDocument();
+
+    await user.clear(search);
+    await user.type(search, "rahul@example.com");
+    expect(screen.getByText("Rahul Sharma")).toBeInTheDocument();
+    expect(screen.queryByText("Priya Kapoor")).not.toBeInTheDocument();
+  });
+
   test("shows an error and retries when the API request fails", async () => {
     const user = userEvent.setup();
     get.mockRejectedValueOnce(new Error("Server unavailable"));

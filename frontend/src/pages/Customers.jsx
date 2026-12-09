@@ -63,7 +63,7 @@ function Customers() {
       customer.name.toLowerCase().includes(query) ||
       customer.email.toLowerCase().includes(query) ||
       customer.phone.includes(query) ||
-      customer.id.toLowerCase().includes(query)
+      String(customer.id).toLowerCase().includes(query)
     );
   });
 
