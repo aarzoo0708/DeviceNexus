@@ -16,11 +16,15 @@ import {
   FiMail,
   FiInbox,
 } from "react-icons/fi";
+import { post, patch } from "../services/api";
+import { useJsonCollection } from "../hooks/useJsonCollection";
 import PageHeader from "../components/common/PageHeader/PageHeader";
 import Button from "../components/common/Button/Button";
+import Card from "../components/common/Card/Card";
 import SearchInput from "../components/common/SearchInput/SearchInput";
 import Badge from "../components/common/Badge/Badge";
 import DataTable from "../components/common/DataTable/DataTable";
+import ApiErrorBanner from "../components/common/ApiErrorBanner/ApiErrorBanner";
 
 import ScheduleFollowUpModal from "../components/followUps/ScheduleFollowUpModal";
 import RescheduleModal from "../components/followUps/RescheduleModal";
@@ -31,8 +35,16 @@ import FollowUpFilters from "../components/followUps/FollowUpFilters";
 function FollowUps() {
   const data = useAppData();
   const [searchParams] = useSearchParams();
-    const followUps = data.followUps;
   const customers = data.customers;
+
+  const {
+    items: followUps,
+    setItems: setFollowUps,
+    isLoading,
+    errorMsg,
+    setErrorMsg,
+    retry,
+  } = useJsonCollection("/followUps", "follow-ups");
 
   const [searchQuery, setSearchQuery] = useState("");
   const [activeFilter, setActiveFilter] = useState("All");
@@ -99,18 +111,75 @@ function FollowUps() {
     return matchesStatus && matchesPriority && matchesSearch;
   });
 
-  const handleCreate = (newFollowUp) => {
-    data.actions.addFollowUp(newFollowUp);
-    setIsScheduleModalOpen(false);
+  const handleCreate = async (newFollowUp) => {
+    try {
+      const created = await post("/followUps", newFollowUp);
+      setFollowUps((prev) => [created, ...prev]);
+      data.actions.addFollowUp(created);
+      setIsScheduleModalOpen(false);
+      setErrorMsg("");
+    } catch (err) {
+      setIsScheduleModalOpen(false);
+      setErrorMsg(err.message || "Failed to schedule follow-up.");
+    }
   };
 
-  const handleComplete = (id, completionNotes = "") => {
-    data.actions.completeFollowUp({ id, completionNotes });
+  const handleComplete = async (id, completionNotes = "") => {
+    const now = new Date();
+    const completedAt = `${now.toLocaleDateString("en-GB", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    })}, ${now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+    const noteText = completionNotes || "Marked as completed by staff.";
+
+    try {
+      const updated = await patch(`/followUps/${encodeURIComponent(id)}`, {
+        status: "Completed",
+        completedAt,
+        completionNotes: noteText,
+      });
+      setFollowUps((prev) =>
+        prev.map((entry) => (entry.id === id ? updated : entry))
+      );
+      data.actions.completeFollowUp({ id, completionNotes });
+      setErrorMsg("");
+    } catch (err) {
+      setErrorMsg(err.message || `Failed to complete follow-up ${id}.`);
+    }
   };
 
-  const handleReschedule = (id, newDate, newTime, reason) => {
-    data.actions.rescheduleFollowUp({ id, newDate, newTime, reason });
-    setReschedulingItem(null);
+  const handleReschedule = async (id, newDate, newTime, reason) => {
+    const target = followUps.find((entry) => entry.id === id);
+    const updatedNotes = reason
+      ? target?.notes
+        ? `${target.notes}\n[Rescheduled to ${newDate} ${newTime || ""}: ${reason}]`
+        : `[Rescheduled to ${newDate} ${newTime || ""}: ${reason}]`
+      : target?.notes || "";
+
+    const updatedFields = {
+      dueDate: newDate,
+      ...(newTime ? { dueTime: newTime } : {}),
+      status: "Upcoming",
+      completedAt: null,
+      notes: updatedNotes,
+    };
+
+    try {
+      const updated = await patch(
+        `/followUps/${encodeURIComponent(id)}`,
+        updatedFields
+      );
+      setFollowUps((prev) =>
+        prev.map((entry) => (entry.id === id ? updated : entry))
+      );
+      data.actions.rescheduleFollowUp({ id, newDate, newTime, reason });
+      setReschedulingItem(null);
+      setErrorMsg("");
+    } catch (err) {
+      setReschedulingItem(null);
+      setErrorMsg(err.message || `Failed to reschedule follow-up ${id}.`);
+    }
   };
 
   const getStatusBadge = (status) => {
@@ -267,6 +336,8 @@ function FollowUps() {
         }
       />
 
+      <ApiErrorBanner message={errorMsg} onRetry={retry} />
+
       {/* KPI Stats Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6">
         <div className="panel p-6 shadow-sm min-h-43.75 flex flex-col justify-between">
@@ -394,7 +465,13 @@ function FollowUps() {
       </div>
 
       {/* Main Content Area: Cards or Table */}
-      {filteredFollowUps.length > 0 ? (
+      {isLoading ? (
+        <Card>
+          <div className="py-10 text-center text-sm font-medium text-slate-500 dark:text-slate-400">
+            Loading follow-ups...
+          </div>
+        </Card>
+      ) : filteredFollowUps.length > 0 ? (
         viewMode === "cards" ? (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 lg:gap-6">
             {filteredFollowUps.map((item) => {

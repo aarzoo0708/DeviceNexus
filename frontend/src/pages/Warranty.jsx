@@ -2,10 +2,14 @@ import { useAppData } from "../contexts/DataContext";
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { FiPlus, FiShield } from "react-icons/fi";
+import { post, patch } from "../services/api";
+import { useJsonCollection } from "../hooks/useJsonCollection";
 import PageHeader from "../components/common/PageHeader/PageHeader";
 import Button from "../components/common/Button/Button";
+import Card from "../components/common/Card/Card";
 import SearchInput from "../components/common/SearchInput/SearchInput";
 import DataTable from "../components/common/DataTable/DataTable";
+import ApiErrorBanner from "../components/common/ApiErrorBanner/ApiErrorBanner";
 import WarrantyFilters from "../components/warranty/WarrantyFilters";
 import WarrantyDetailModal from "../components/warranty/WarrantyDetailModal";
 import RegisterWarrantyModal from "../components/warranty/RegisterWarrantyModal";
@@ -18,13 +22,23 @@ import {
 function Warranty() {
   const data = useAppData();
   const [searchParams] = useSearchParams();
-    const warranties = data.warranties;
   const customers = data.customers;
   const devices = data.devices;
 
+  const {
+    items: warranties,
+    setItems: setWarranties,
+    isLoading,
+    errorMsg,
+    setErrorMsg,
+    retry,
+  } = useJsonCollection("/warranties", "warranty records");
+
   const [searchQuery, setSearchQuery] = useState("");
   const [activeStatus, setActiveStatus] = useState("All");
-  const [selectedWarranty, setSelectedWarranty] = useState(() => warranties.find((w) => w.id === searchParams.get("policy")) || null);
+  const [selectedWarrantyId, setSelectedWarrantyId] = useState(() =>
+    searchParams.get("policy")
+  );
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
 
   // Derive dynamic status & daysRemaining for every warranty based on actual expiry date
@@ -38,8 +52,8 @@ function Warranty() {
   });
 
   // Keep selectedWarranty updated when data changes
-  const activeSelectedWarranty = selectedWarranty
-    ? processedWarranties.find((w) => w.id === selectedWarranty.id) || selectedWarranty
+  const activeSelectedWarranty = selectedWarrantyId
+    ? processedWarranties.find((w) => w.id === selectedWarrantyId) || null
     : null;
 
   // Compute status counts for filter chips
@@ -81,20 +95,53 @@ function Warranty() {
     return matchesStatus && matchesSearch;
   });
 
-  // Handler for adding a new warranty
-  const handleRegisterWarranty = (newWarranty) => {
-    data.actions.addWarranty(newWarranty);
-    setIsRegisterModalOpen(false);
+  // Handler for adding a new warranty via JSON Server
+  const handleRegisterWarranty = async (newWarranty) => {
+    try {
+      const created = await post("/warranties", newWarranty);
+      setWarranties((prev) => [created, ...prev]);
+      data.actions.addWarranty(created);
+      setIsRegisterModalOpen(false);
+      setErrorMsg("");
+    } catch (err) {
+      setIsRegisterModalOpen(false);
+      setErrorMsg(err.message || "Failed to register warranty policy.");
+    }
   };
 
-  // Handler for extending a warranty
-  const handleExtendWarranty = (id) => {
-    data.actions.extendWarranty({ id, additionalYears: 1 });
+  // Handler for extending a warranty via JSON Server
+  const handleExtendWarranty = async (id) => {
+    const target = warranties.find((entry) => entry.id === id);
+    if (!target) return;
+
+    const additionalYears = 1;
+    const expiry = new Date(target.expiryDate);
+    expiry.setFullYear(expiry.getFullYear() + additionalYears);
+    const updatedFields = {
+      expiryDate: expiry.toLocaleDateString("en-GB", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      }),
+      status: "Active",
+      daysRemaining: (target.daysRemaining || 0) + additionalYears * 365,
+    };
+
+    try {
+      const updated = await patch(`/warranties/${encodeURIComponent(id)}`, updatedFields);
+      setWarranties((prev) =>
+        prev.map((entry) => (entry.id === id ? updated : entry))
+      );
+      data.actions.extendWarranty({ id, additionalYears });
+      setErrorMsg("");
+    } catch (err) {
+      setErrorMsg(err.message || `Failed to extend warranty ${id}.`);
+    }
   };
 
   const tableData = getWarrantyTableData(
     filteredWarranties,
-    setSelectedWarranty,
+    (warranty) => setSelectedWarrantyId(warranty?.id || null),
     customers,
     devices
   );
@@ -118,6 +165,8 @@ function Warranty() {
           </Button>
         }
       />
+
+      <ApiErrorBanner message={errorMsg} onRetry={retry} />
 
       {/* KPI Stats Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6">
@@ -183,7 +232,13 @@ function Warranty() {
       </div>
 
       {/* Main Table */}
-      {tableData.length > 0 ? (
+      {isLoading ? (
+        <Card>
+          <div className="py-10 text-center text-sm font-medium text-slate-500 dark:text-slate-400">
+            Loading warranty records...
+          </div>
+        </Card>
+      ) : tableData.length > 0 ? (
         <DataTable
           columns={columns}
           data={tableData}
@@ -219,7 +274,7 @@ function Warranty() {
       {activeSelectedWarranty && (
         <WarrantyDetailModal
           warranty={activeSelectedWarranty}
-          onClose={() => setSelectedWarranty(null)}
+          onClose={() => setSelectedWarrantyId(null)}
           onExtend={handleExtendWarranty}
         />
       )}

@@ -2,10 +2,14 @@ import { useAppData } from "../contexts/DataContext";
 import { useState, useEffect } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { FiPlus, FiInbox } from "react-icons/fi";
+import { post, patch } from "../services/api";
+import { useJsonCollection } from "../hooks/useJsonCollection";
 import PageHeader from "../components/common/PageHeader/PageHeader";
 import Button from "../components/common/Button/Button";
+import Card from "../components/common/Card/Card";
 import SearchInput from "../components/common/SearchInput/SearchInput";
 import DataTable from "../components/common/DataTable/DataTable";
+import ApiErrorBanner from "../components/common/ApiErrorBanner/ApiErrorBanner";
 import ServiceRequestFilters from "../components/serviceRequests/ServiceRequestFilters";
 import ServiceRequestDetailModal from "../components/serviceRequests/ServiceRequestDetailModal";
 import NewServiceRequestModal from "../components/serviceRequests/NewServiceRequestModal";
@@ -16,9 +20,17 @@ import {
 
 function ServiceRequests() {
   const data = useAppData();
-    const requests = data.serviceRequests;
   const customers = data.customers;
   const devices = data.devices;
+
+  const {
+    items: requests,
+    setItems: setRequests,
+    isLoading,
+    errorMsg,
+    setErrorMsg,
+    retry,
+  } = useJsonCollection("/serviceRequests", "service requests");
 
   const location = useLocation();
   const navigate = useNavigate();
@@ -26,7 +38,9 @@ function ServiceRequests() {
 
   const [searchQuery, setSearchQuery] = useState("");
   const requestedStatus = searchParams.get("status");
-  const activeStatus = ["New", "Assigned", "In Progress", "Resolved", "On Hold"].includes(requestedStatus) ? requestedStatus : "All";
+  const activeStatus = ["New", "Assigned", "In Progress", "Resolved", "On Hold"].includes(requestedStatus)
+    ? requestedStatus
+    : "All";
   const setActiveStatus = (status) => {
     setSearchParams(status === "All" ? {} : { status });
   };
@@ -84,15 +98,52 @@ function ServiceRequests() {
     return matchesStatus && matchesSearch;
   });
 
-  // Handler for adding a new service request
-  const handleCreateRequest = (newReq) => {
-    data.actions.addServiceRequest(newReq);
-    setIsCreateModalOpen(false);
+  // Handler for adding a new service request via JSON Server
+  const handleCreateRequest = async (newReq) => {
+    try {
+      const created = await post("/serviceRequests", newReq);
+      setRequests((prev) => [created, ...prev]);
+      data.actions.addServiceRequest(created);
+      setIsCreateModalOpen(false);
+      setErrorMsg("");
+    } catch (err) {
+      setIsCreateModalOpen(false);
+      setErrorMsg(err.message || "Failed to create service request.");
+    }
   };
 
-  // Handler for status update
-  const handleStatusChange = (reqId, newStatus) => {
-    data.actions.updateServiceRequestStatus({ id: reqId, status: newStatus });
+  // Handler for status update via JSON Server
+  const handleStatusChange = async (reqId, newStatus) => {
+    const target = requests.find((entry) => entry.id === reqId);
+    const now = new Date();
+    const date = `${now.toLocaleDateString("en-GB", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    })}, ${now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+
+    const updatedTimeline = [
+      ...(target?.timeline || []),
+      {
+        step: newStatus,
+        date,
+        note: `Status updated to '${newStatus}' by staff member`,
+      },
+    ];
+
+    try {
+      const updated = await patch(`/serviceRequests/${encodeURIComponent(reqId)}`, {
+        status: newStatus,
+        timeline: updatedTimeline,
+      });
+      setRequests((prev) =>
+        prev.map((entry) => (entry.id === reqId ? updated : entry))
+      );
+      data.actions.updateServiceRequestStatus({ id: reqId, status: newStatus });
+      setErrorMsg("");
+    } catch (err) {
+      setErrorMsg(err.message || `Failed to update status for ${reqId}.`);
+    }
   };
 
   const tableData = getServiceRequestTableData(
@@ -116,6 +167,8 @@ function ServiceRequests() {
         }
       />
 
+      <ApiErrorBanner message={errorMsg} onRetry={retry} />
+
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="w-full max-w-md">
           <SearchInput
@@ -136,7 +189,13 @@ function ServiceRequests() {
       </div>
 
       {/* Main Table */}
-      {tableData.length > 0 ? (
+      {isLoading ? (
+        <Card>
+          <div className="py-10 text-center text-sm font-medium text-slate-500 dark:text-slate-400">
+            Loading service requests...
+          </div>
+        </Card>
+      ) : tableData.length > 0 ? (
         <DataTable
           columns={columns}
           data={tableData}
