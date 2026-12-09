@@ -131,7 +131,7 @@ function Login() {
     : "Sign In";
 
   return (
-    <div className="min-h-screen bg-[var(--background)] text-[var(--text-primary)] flex items-center justify-center p-4 sm:p-6">
+    <div className="min-h-screen bg-background text-text-primary flex items-center justify-center p-4 sm:p-6">
       <div className="w-full max-w-md space-y-5">
         <div className="panel p-6 sm:p-8 shadow-lg">
           {/* Brand Header */}
@@ -139,10 +139,10 @@ function Login() {
             <div className="w-12 h-12 rounded-xl bg-blue-600 text-white font-bold text-xl flex items-center justify-center shadow-md mx-auto mb-3">
               D
             </div>
-            <h1 className="text-xl font-bold text-[var(--text-primary)]">
+            <h1 className="text-xl font-bold text-text-primary">
               {isSignUp ? "Create your account" : "Sign in to DeviceNexus"}
             </h1>
-            <p className="text-xs text-[var(--text-secondary)] mt-1">
+            <p className="text-xs text-text-secondary mt-1">
               {isSignUp
                 ? "Set up a staff profile to access DeviceNexus CRM."
                 : "Welcome back. Enter your credentials to access the workspace."}
@@ -150,14 +150,14 @@ function Login() {
           </div>
 
           {/* Mode Toggle */}
-          <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[var(--background)] border border-[var(--border)] mb-5">
+          <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-background border border-border mb-5">
             <button
               type="button"
               onClick={() => switchMode("signin")}
               className={`py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
                 !isSignUp
                   ? "bg-blue-600 text-white shadow-sm"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  : "text-text-secondary hover:text-text-primary"
               }`}
             >
               Sign In
@@ -168,7 +168,7 @@ function Login() {
               className={`py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
                 isSignUp
                   ? "bg-blue-600 text-white shadow-sm"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  : "text-text-secondary hover:text-text-primary"
               }`}
             >
               Create Account
@@ -195,7 +195,7 @@ function Login() {
                   <div className="relative">
                     <FiUser
                       size={15}
-                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none"
+                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none"
                     />
                     <input
                       id="login-name"
@@ -208,7 +208,7 @@ function Login() {
                         setName(e.target.value);
                         clearFieldError("name");
                       }}
-                      className="form-control !pl-10"
+                      className="form-control pl-10"
                     />
                   </div>
                   {fieldErrors.name && (
@@ -223,14 +223,14 @@ function Login() {
                   <div className="relative">
                     <FiBriefcase
                       size={15}
-                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none"
+                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none"
                     />
                     <select
                       id="login-role"
                       name="role"
                       value={role}
                       onChange={(e) => setRole(e.target.value)}
-                      className="form-control !pl-10 cursor-pointer"
+                      className="form-control pl-10 cursor-pointer"
                     >
                       <option value="Service Executive">Service Executive</option>
                       <option value="Service Manager">Service Manager</option>
@@ -249,7 +249,7 @@ function Login() {
               <div className="relative">
                 <FiMail
                   size={15}
-                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none"
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none"
                 />
                 <input
                   id="login-email"
@@ -262,7 +262,7 @@ function Login() {
                     setEmail(e.target.value);
                     clearFieldError("email");
                   }}
-                  className="form-control !pl-10"
+                  className="form-control pl-10"
                 />
               </div>
               {fieldErrors.email && (
@@ -277,7 +277,7 @@ function Login() {
               <div className="relative">
                 <FiLock
                   size={15}
-                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none"
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-muted pointer-events-none"
                 />
                 <input
                   id="login-password"
@@ -290,13 +290,13 @@ function Login() {
                     setPassword(e.target.value);
                     clearFieldError("password");
                   }}
-                  className="form-control !pl-10 !pr-10"
+                  className="form-control pl-10 pr-10"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] p-1 cursor-pointer"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary p-1 cursor-pointer"
                 >
                   {showPassword ? <FiEyeOff size={15} /> : <FiEye size={15} />}
                 </button>
@@ -318,11 +318,11 @@ function Login() {
 
           {/* Collapsible Quick Team Access */}
           {!isSignUp && (
-            <div className="mt-5 pt-4 border-t border-[var(--border)]">
+            <div className="mt-5 pt-4 border-t border-border">
               <button
                 type="button"
                 onClick={() => setShowQuickAccess((prev) => !prev)}
-                className="w-full flex items-center justify-between text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+                className="w-full flex items-center justify-between text-xs font-medium text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
               >
                 <span>Quick team sign-in</span>
                 <FiChevronDown
@@ -338,12 +338,12 @@ function Login() {
                       key={account.email}
                       type="button"
                       onClick={() => handleQuickFill(account)}
-                      className="p-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] hover:bg-[var(--surface-hover)] text-left transition-colors cursor-pointer"
+                      className="p-2.5 rounded-xl border border-border bg-background hover:bg-surface-hover text-left transition-colors cursor-pointer"
                     >
-                      <div className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                      <div className="text-xs font-semibold text-text-primary truncate">
                         {account.name}
                       </div>
-                      <div className="text-[11px] text-[var(--text-secondary)] truncate">
+                      <div className="text-[11px] text-text-secondary truncate">
                         {account.role}
                       </div>
                     </button>

@@ -7,7 +7,7 @@ function ProtectedRoute({ children }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[var(--background)] text-[var(--text-secondary)] flex items-center justify-center text-sm">
+      <div className="min-h-screen bg-background text-text-secondary flex items-center justify-center text-sm">
         Checking session...
       </div>
     );
