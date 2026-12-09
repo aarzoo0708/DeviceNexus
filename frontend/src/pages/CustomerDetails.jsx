@@ -1,7 +1,7 @@
 import { useAppData } from "../contexts/DataContext";
 import { useState } from "react";
 import { useParams, useNavigate } from "react-router";
-import { put } from "../services/api";
+import { del, put } from "../services/api";
 import { validateName, validateEmail, validatePhone, validateText } from "../utils/validation";
 import { FiArrowLeft, FiPlusCircle, FiTool } from "react-icons/fi";
 import PageHeader from "../components/common/PageHeader/PageHeader";
@@ -32,6 +32,7 @@ function CustomerDetails() {
   const [formData, setFormData] = useState({});
   const [errors, setErrors] = useState({});
   const [apiError, setApiError] = useState("");
+  const [deleteError, setDeleteError] = useState("");
 
   if (!customer) {
     return (
@@ -137,6 +138,19 @@ function CustomerDetails() {
     }
   };
 
+  const handleDelete = async () => {
+    if (!window.confirm(`Are you sure you want to delete customer ${customer.id}?`)) return;
+
+    setDeleteError("");
+    try {
+      await del(`/customers/${encodeURIComponent(customer.id)}`);
+      data.actions.deleteCustomer(customer.id);
+      navigate("/customers");
+    } catch (err) {
+      setDeleteError(err.message || "Could not delete customer. Please try again.");
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div>
@@ -162,6 +176,7 @@ function CustomerDetails() {
               </span>
             </Button>
             <Button variant="outline" onClick={handleEdit}>Edit Customer</Button>
+            <Button variant="danger" onClick={handleDelete}>Delete Customer</Button>
             <Button
               onClick={() => navigate("/service-requests", { state: { openCreateModal: true } })}
             >
@@ -177,6 +192,11 @@ function CustomerDetails() {
         {/* Customer Profile Summary */}
         <Card>
           <div className="p-1">
+            {deleteError && (
+              <p className="mb-4 text-sm text-rose-600 dark:text-rose-400" role="alert">
+                {deleteError}
+              </p>
+            )}
             {isEditing ? (
               <>
                 {apiError && (

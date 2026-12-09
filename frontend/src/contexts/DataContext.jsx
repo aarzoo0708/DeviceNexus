@@ -61,6 +61,7 @@ export function DataProvider({ children }) {
     },
     addCustomer: (item) => update("customers", (list) => [item, ...list]),
     updateCustomer: (item) => update("customers", (list) => list.map((entry) => entry.id === item.id ? { ...entry, ...item } : entry)),
+    deleteCustomer: (id) => update("customers", (list) => list.filter((entry) => String(entry.id) !== String(id))),
     addDevice: (item) => update("devices", (list) => [item, ...list]),
     updateDevice: (item) => update("devices", (list) => list.map((entry) => entry.id === item.id ? { ...entry, ...item } : entry)),
     deleteDevice: (id) => update("devices", (list) => list.filter((entry) => entry.id !== id)),

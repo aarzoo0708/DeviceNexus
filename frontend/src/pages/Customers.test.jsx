@@ -9,9 +9,10 @@ jest.unstable_mockModule("../services/api", () => ({
   get: jest.fn(),
   post: jest.fn(),
   put: jest.fn(),
+  del: jest.fn(),
 }));
 
-const { get, post, put } = await import("../services/api");
+const { get, post, put, del } = await import("../services/api");
 const { default: Customers } = await import("./Customers");
 const { default: AddCustomer } = await import("./AddCustomer");
 const { default: CustomerDetails } = await import("./CustomerDetails");
@@ -51,9 +52,14 @@ describe("Customers page", () => {
     get.mockClear();
     post.mockReset();
     put.mockReset();
+    del.mockReset();
     get.mockResolvedValue(initialCustomers);
     post.mockImplementation(async (_endpoint, customer) => ({ ...customer, id: 101 }));
     put.mockImplementation(async (_endpoint, customer) => customer);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
   });
 
   test("renders successfully", async () => {
@@ -241,6 +247,78 @@ describe("Customers page", () => {
     expect(screen.getByLabelText("Full Name *")).toHaveValue("Rahul Sharma Updated");
     expect(screen.getByTestId("first-customer-name")).toHaveTextContent("Rahul Sharma");
     expect(screen.getByRole("heading", { name: "Rahul Sharma" })).toBeInTheDocument();
+  });
+
+  test("deletes a customer after confirmation and removes it from the list", async () => {
+    const user = userEvent.setup();
+    jest.spyOn(window, "confirm").mockReturnValue(true);
+    del.mockResolvedValueOnce(null);
+    get.mockResolvedValueOnce(initialCustomers.slice(1));
+
+    render(
+      <DataProvider>
+        <MemoryRouter initialEntries={["/customers/CUST-001"]}>
+          <Routes>
+            <Route path="/customers/:id" element={<CustomerDetails />} />
+            <Route path="/customers" element={<Customers />} />
+          </Routes>
+          <CustomerCount />
+        </MemoryRouter>
+      </DataProvider>
+    );
+
+    await user.click(screen.getByRole("button", { name: "Delete Customer" }));
+
+    expect(window.confirm).toHaveBeenCalledWith("Are you sure you want to delete customer CUST-001?");
+    expect(del).toHaveBeenCalledWith("/customers/CUST-001");
+    expect(await screen.findByText("Priya Kapoor")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Rahul Sharma" })).not.toBeInTheDocument();
+    expect(screen.getByTestId("customer-count")).toHaveTextContent("4");
+  });
+
+  test("keeps the customer when DELETE fails", async () => {
+    const user = userEvent.setup();
+    jest.spyOn(window, "confirm").mockReturnValue(true);
+    del.mockRejectedValueOnce(new Error("Delete failed"));
+
+    render(
+      <DataProvider>
+        <MemoryRouter initialEntries={["/customers/CUST-001"]}>
+          <Routes>
+            <Route path="/customers/:id" element={<CustomerDetails />} />
+          </Routes>
+          <CustomerCount />
+        </MemoryRouter>
+      </DataProvider>
+    );
+
+    await user.click(screen.getByRole("button", { name: "Delete Customer" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Delete failed");
+    expect(screen.getByRole("heading", { name: "Rahul Sharma" })).toBeInTheDocument();
+    expect(screen.getByTestId("customer-count")).toHaveTextContent("5");
+  });
+
+  test("does not send DELETE when confirmation is canceled", async () => {
+    const user = userEvent.setup();
+    jest.spyOn(window, "confirm").mockReturnValue(false);
+
+    render(
+      <DataProvider>
+        <MemoryRouter initialEntries={["/customers/CUST-001"]}>
+          <Routes>
+            <Route path="/customers/:id" element={<CustomerDetails />} />
+          </Routes>
+          <CustomerCount />
+        </MemoryRouter>
+      </DataProvider>
+    );
+
+    await user.click(screen.getByRole("button", { name: "Delete Customer" }));
+
+    expect(del).not.toHaveBeenCalled();
+    expect(screen.getByRole("heading", { name: "Rahul Sharma" })).toBeInTheDocument();
+    expect(screen.getByTestId("customer-count")).toHaveTextContent("5");
   });
 
   test("shows validation errors when required fields are empty", async () => {
