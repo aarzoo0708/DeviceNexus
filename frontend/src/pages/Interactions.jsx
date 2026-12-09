@@ -1,6 +1,6 @@
 import { useAppData } from "../contexts/DataContext";
 import { validateText } from "../utils/validation";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import {
   FiPlus,
@@ -9,7 +9,9 @@ import {
   FiMail,
   FiMapPin,
   FiInbox,
+  FiAlertCircle,
 } from "react-icons/fi";
+import { get, post } from "../services/api";
 import PageHeader from "../components/common/PageHeader/PageHeader";
 import Button from "../components/common/Button/Button";
 import SearchInput from "../components/common/SearchInput/SearchInput";
@@ -19,12 +21,25 @@ import InteractionDetailModal from "../components/interactions/InteractionDetail
 
 const CHANNELS = ["All", "Phone Call", "WhatsApp", "Email", "Service Visit"];
 
+function getNextInteractionId(interactionList) {
+  const maxNumber = interactionList.reduce((max, item) => {
+    const match = /^INT-(\d+)$/i.exec(item?.id || "");
+    if (!match) return max;
+    const parsed = Number.parseInt(match[1], 10);
+    return Number.isNaN(parsed) ? max : Math.max(max, parsed);
+  }, 1000);
+  return `INT-${maxNumber + 1}`;
+}
+
 function Interactions() {
   const data = useAppData();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-    const interactions = data.interactions;
   const customers = data.customers;
+
+  const [interactions, setInteractions] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState("");
 
   const [searchQuery, setSearchQuery] = useState("");
   const [activeChannel, setActiveChannel] = useState("All");
@@ -41,6 +56,43 @@ function Interactions() {
     staff: "Alex Morgan",
   });
   const [formErrors, setFormErrors] = useState({});
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadInteractions() {
+      try {
+        const fetchedInteractions = await get("/interactions", {
+          signal: controller.signal,
+        });
+        setInteractions(Array.isArray(fetchedInteractions) ? fetchedInteractions : []);
+        setErrorMsg("");
+      } catch (err) {
+        if (err.name === "AbortError") return;
+        setErrorMsg(err.message || "Failed to load interactions from the server.");
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
+        }
+      }
+    }
+
+    loadInteractions();
+    return () => controller.abort();
+  }, []);
+
+  const handleRetryFetch = async () => {
+    setIsLoading(true);
+    setErrorMsg("");
+    try {
+      const fetchedInteractions = await get("/interactions");
+      setInteractions(Array.isArray(fetchedInteractions) ? fetchedInteractions : []);
+    } catch (err) {
+      setErrorMsg(err.message || "Failed to load interactions from the server.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   // Filtered interactions
   const filteredInteractions = interactions.filter((item) => {
@@ -86,7 +138,7 @@ function Interactions() {
     }
   };
 
-  const handleFormSubmit = (e) => {
+  const handleFormSubmit = async (e) => {
     e.preventDefault();
     const newErrors = {};
     if (!formData.customerId) newErrors.customerId = "Select a customer.";
@@ -103,7 +155,7 @@ function Interactions() {
 
     const now = new Date();
     const newEntry = {
-      id: `INT-${Math.floor(300 + Math.random() * 700)}`,
+      id: getNextInteractionId(interactions),
       customerId: formData.customerId,
       customerName: selectedCust?.name || "Customer",
       customerPhone: selectedCust?.phone || "N/A",
@@ -120,16 +172,24 @@ function Interactions() {
       type: "Support",
     };
 
-    data.actions.addInteraction(newEntry);
-    setIsModalOpen(false);
-    setFormErrors({});
-    setFormData({
-      customerId: customers[0]?.id || "",
-      channel: "Phone Call",
-      subject: "",
-      notes: "",
-      staff: "Alex Morgan",
-    });
+    try {
+      const createdInteraction = await post("/interactions", newEntry);
+      setInteractions((prev) => [createdInteraction, ...prev]);
+      data.actions.addInteraction(createdInteraction);
+      setIsModalOpen(false);
+      setFormErrors({});
+      setErrorMsg("");
+      setFormData({
+        customerId: customers[0]?.id || "",
+        channel: "Phone Call",
+        subject: "",
+        notes: "",
+        staff: "Alex Morgan",
+      });
+    } catch (err) {
+      setIsModalOpen(false);
+      setErrorMsg(err.message || "Failed to log interaction.");
+    }
   };
 
   return (
@@ -143,6 +203,24 @@ function Interactions() {
           </Button>
         }
       />
+
+      {errorMsg && (
+        <div
+          role="alert"
+          className="p-4 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 rounded-xl text-xs font-medium flex items-center justify-between gap-3"
+        >
+          <span className="flex items-center gap-2">
+            <FiAlertCircle size={16} /> {errorMsg}
+          </span>
+          <button
+            type="button"
+            onClick={handleRetryFetch}
+            className="px-2.5 py-1 rounded-lg border border-rose-300 dark:border-rose-700 bg-white dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-200 font-semibold transition-colors cursor-pointer shrink-0"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {/* Search & Channel Filter */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -178,7 +256,11 @@ function Interactions() {
 
       {/* Timeline List */}
       <div className="space-y-4">
-        {filteredInteractions.length > 0 ? (
+        {isLoading ? (
+          <div className="panel p-10 text-center text-sm font-medium text-slate-500 dark:text-slate-400">
+            Loading interactions...
+          </div>
+        ) : filteredInteractions.length > 0 ? (
           filteredInteractions.map((item) => {
             const customer = customers.find((c) => c.id === item.customerId);
             const customerName = customer ? customer.name : item.customerName || "Customer";

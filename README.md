@@ -22,7 +22,7 @@
 | **Frontend** | React 19 (JSX), Vite 8, React Router 8 |
 | **State Management** | React Context API (`DataContext`, `AuthContext`, `ThemeContext`) |
 | **Styling** | Tailwind CSS v4 + CSS Modules (`*.module.css`) + `react-icons` |
-| **HTTP Client & Mock API** | Axios (`src/services/api.js`) + JSON Server (`^1.0.0-beta.15`, `frontend/db.json`) |
+| **HTTP Client & Mock API** | Axios (`src/services/api.js`) + JSON Server (`0.17.4`, `frontend/db.json`) |
 | **Testing & Linting** | Jest 30 + React Testing Library + `jsdom` + ESLint 10 |
 
 ---
@@ -65,6 +65,8 @@ cd frontend
 npm run server
 ```
 
+This runs `"server": "json-server --watch db.json --port 3001 --foreignKeySuffix _id"` from [`frontend/package.json`](frontend/package.json).
+
 > **Why two terminals?** API-connected modules send HTTP requests via Axios (`src/services/api.js`) to `http://localhost:3001`. Keep `npm run server` running alongside `npm run dev` during local development and demos.
 
 ### Other Available Commands
@@ -81,8 +83,9 @@ Run inside `frontend/`:
 ## API Setup & Mock Database (`JSON Server`)
 
 - **Base URL:** `http://localhost:3001`
+- **JSON Server Version:** `0.17.4` (`"server": "json-server --watch db.json --port 3001 --foreignKeySuffix _id"`)
 - **Mock DB file:** [`frontend/db.json`](frontend/db.json)
-- **Shared API helper:** [`frontend/src/services/api.js`](frontend/src/services/api.js) (Axios-backed `get`, `post`, `put`, `patch`, `del`, `request` with standardized HTTP error handling)
+- **Shared API helper:** [`frontend/src/services/api.js`](frontend/src/services/api.js) (Axios-backed `get`, `post`, `put`, `patch`, `del`, `request` targeting `http://localhost:3001` with standardized HTTP error handling)
 
 ### Available Endpoints
 
@@ -142,8 +145,35 @@ await del("/devices/DEV-1009");
 ### `db.json` Collections & Team Notes
 
 > **Team Coordination Notes:**
-> - **After pulling latest `main`:** Run `cd frontend && npm install` so `axios`, `jest`, and `json-server` (`npm run server`) stay in sync locally.
-> - **`json-server@^1.0.0-beta.15` behavior:** `POST` requests automatically generate a unique string `id` on the server, and query sorting/pagination syntax differs from `json-server@0.17.x` (for example, legacy `_order=desc` params are not used the same way in v1 beta).
+> - **After pulling latest `main`:** Run `cd frontend && npm install` so `axios`, `jest`, and `json-server@0.17.4` (`npm run server`) stay in sync locally.
+> - **`json-server@0.17.4` script flag (`--foreignKeySuffix _id`):** Prevents `json-server`'s default `*Id` cascade cleanup from deleting records referencing `customerId` while the `customers` collection in `db.json` is empty.
+
+### Completed Module API Integrations (`Devices` & `Interactions`)
+
+#### 1. Devices API Integration ([`frontend/src/pages/Devices.jsx`](frontend/src/pages/Devices.jsx))
+
+- **Seeded records:** 8 device records (`DEV-1001` to `DEV-1008`) stored in `devices` inside [`frontend/db.json`](frontend/db.json).
+- **Endpoints integrated via [`frontend/src/services/api.js`](frontend/src/services/api.js):**
+  - `GET /devices` — Fetch registered devices on mount with `AbortController` cleanup.
+  - `POST /devices` — Register a new device and persist it to `db.json`.
+  - `PUT /devices/:id` — Update full device details (`EditDeviceModal`).
+  - `PATCH /devices/:id` — Update device status (e.g., marking `{ status: "Retired" }` when active service requests exist).
+  - `DELETE /devices/:id` — Delete a device permanently when no active service requests exist.
+- **Resilience & state handling:**
+  - Displays a loading state while fetching, retryable inline error alerts (`Retry` button) on request failures, and API persistence across reloads.
+  - Uses collision-safe ID generation (`getNextDeviceId`, computing `max(DEV-xxxx) + 1` from existing IDs) and mirrors successful mutations to `DataContext` actions (`addDevice`, `updateDevice`, `retireDevice`, `deleteDevice`) so un-migrated modules remain synchronized.
+
+#### 2. Interactions API Integration ([`frontend/src/pages/Interactions.jsx`](frontend/src/pages/Interactions.jsx))
+
+- **Seeded records:** 8 interaction records (`INT-1001` to `INT-1008`) stored in `interactions` inside [`frontend/db.json`](frontend/db.json).
+- **Endpoints integrated via [`frontend/src/services/api.js`](frontend/src/services/api.js):**
+  - `GET /interactions` — Fetch interaction logs on mount with `AbortController` cleanup.
+  - `POST /interactions` — Create and persist new interaction logs (`LogInteractionModal`), mirroring created records to `data.actions.addInteraction()`.
+  - *(Note: Edit and Delete operations are not implemented in the Interactions module.)*
+- **Resilience, ID generation & verification:**
+  - Includes a loading state (`Loading interactions...`), retryable error handling (`Retry` button), and `AbortController` request cancellation on unmount.
+  - Uses collision-safe ID generation (`getNextInteractionId`, generating `INT-1009` onwards based on existing records).
+  - Verified `GET /interactions`, `POST /interactions`, and persistence across page refresh against `http://localhost:3001/interactions`.
 
 | Collection | Purpose | Primary Owner |
 | --- | --- | --- |
@@ -341,7 +371,9 @@ DeviceNexus/
 ### Completed (Day 1 + Auth Setup)
 
 - **Member 1 (Aarzoo):** Jest + React Testing Library setup (`jest.config.cjs`, `jest.setup.cjs`, `babel.config.cjs`) and initial tests (`Customers.test.jsx`, `Profile.test.jsx` — 8 passing tests).
-- **Member 2 (Khwaish):** JSON Server setup, `db.json` base schema, `src/services/api.js` helper, and API endpoint documentation (merged into this `README.md`).
+- **Member 2 (Khwaish):**
+  - **Day 1:** JSON Server (`0.17.4`) setup, `db.json` base schema, `src/services/api.js` helper, and API endpoint documentation.
+  - **Day 2 (Devices & Interactions):** Seeded `devices` (`DEV-1001`–`DEV-1008`) and `interactions` (`INT-1001`–`INT-1008`) in `db.json`; integrated `Devices.jsx` (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`) and `Interactions.jsx` (`GET`, `POST`) with loading states, retryable error handling, `AbortController`, collision-safe IDs, and `DataContext` mirroring.
 - **Member 3 (Lovish):**
   - Consolidated root `README.md`, added `"server"` script, fixed ESLint Jest globals, upgraded `api.js` internally to **Axios**, and seeded `db.json` (`users`, `serviceRequests`, `warranties`, `followUps`).
   - Implemented `Login.jsx` (Sign In + Create Account), `AuthContext.jsx` (`login`, `register`, `logout`, `localStorage` session), `ProtectedRoute.jsx`, `router.jsx` route protection, and `Navbar`/`ProfileDropdown` Sign Out redirect (merged into `main`).
@@ -350,5 +382,5 @@ DeviceNexus/
 
 | Day | Member 1 — Aarzoo | Member 2 — Khwaish | Member 3 — Lovish |
 | --- | --- | --- | --- |
-| **Day 2 (Next)** | • Connect `Customers` CRUD & `Profile` to JSON Server (`/customers`, `/users`)<br>• Handle loading, empty & error states<br>• Add API mock tests for Customers/Profile | • Connect `Devices`, `Interactions` & `Notifications` to JSON Server (`/devices`, `/interactions`, `/notifications`)<br>• Handle loading, empty, error states & notification mark-as-read | • Create fresh feature branch from latest `main`<br>• Connect `ServiceRequests`, `Warranty` & `FollowUps` to JSON Server (`/serviceRequests`, `/warranties`, `/followUps`) with loading/empty/error states<br>• Preserve `Settings` behavior & theme persistence |
+| **Day 2 (Next)** | • Connect `Customers` CRUD & `Profile` to JSON Server (`/customers`, `/users`)<br>• Handle loading, empty & error states<br>• Add API mock tests for Customers/Profile | • Connect `Notifications` (`NotificationDropdown`) to JSON Server (`/notifications`) with unread/dismissed persistence *(Devices & Interactions completed)* | • Create fresh feature branch from latest `main`<br>• Connect `ServiceRequests`, `Warranty` & `FollowUps` to JSON Server (`/serviceRequests`, `/warranties`, `/followUps`) with loading/empty/error states<br>• Preserve `Settings` behavior & theme persistence |
 | **Day 3 (Final)** | • Run & verify full Jest suite (target 22+ tests)<br>• Verify Customers & Profile end-to-end | • Write module tests for Devices, Interactions & Notifications (min 2 each)<br>• Test API failure & retry handling | • Write Jest tests for `Login`, `ProtectedRoute`, `ServiceRequests`, `Warranty`, `FollowUps`, and `Settings` (min 12 tests)<br>• Final integration, `npm test` / `npm run lint` / `npm run build`, PR merge to `main`, and viva prep |

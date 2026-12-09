@@ -128,7 +128,101 @@
       "purchaseDate": "2024-02-20"
     }
   ],
-  "interactions": [],
+  "interactions": [
+    {
+      "id": "INT-1001",
+      "customerId": "CUST-001",
+      "channel": "Phone Call",
+      "subject": "Keyboard replacement follow-up",
+      "notes": "Customer was contacted regarding the keyboard replacement status.",
+      "date": "16 Aug 2026",
+      "time": "10:30 AM",
+      "staff": "Sameer Verma"
+    },
+    {
+      "id": "INT-1002",
+      "customerId": "CUST-002",
+      "channel": "Email",
+      "subject": "Battery issue update",
+      "notes": "Customer was informed that battery diagnostics are required.",
+      "date": "17 Aug 2026",
+      "time": "02:15 PM",
+      "staff": "Aman Gupta"
+    },
+    {
+      "id": "INT-1003",
+      "customerId": "CUST-003",
+      "channel": "Phone Call",
+      "subject": "Screen flickering complaint",
+      "notes": "Customer was contacted regarding the screen flickering issue.",
+      "date": "15 Aug 2026",
+      "time": "11:45 AM",
+      "staff": "Aman Gupta"
+    },
+    {
+      "id": "INT-1004",
+      "customerId": "CUST-004",
+      "channel": "Email",
+      "subject": "Warranty repair confirmation",
+      "notes": "Customer was notified that the RAM replacement was completed under warranty.",
+      "date": "14 Aug 2026",
+      "time": "04:20 PM",
+      "staff": "Sameer Verma"
+    },
+    {
+      "id": "INT-1005",
+      "customerId": "CUST-005",
+      "channel": "Phone Call",
+      "subject": "Warranty status follow-up",
+      "notes": "Follow-up regarding the expired warranty and available service options.",
+      "date": "13 Aug 2026",
+      "time": "09:00 AM",
+      "staff": "Support Team"
+    },
+    {
+      "id": "INT-1006",
+      "customerId": "CUST-002",
+      "channel": "WhatsApp",
+      "subject": "Device pickup confirmation",
+      "notes": "Confirmed with customer that the MacBook Pro is ready for pickup.",
+      "date": "18 Aug 2026",
+      "time": "12:30 PM",
+      "staff": "Aman Gupta"
+    },
+    {
+      "id": "INT-1007",
+      "customerId": "CUST-004",
+      "channel": "Service Visit",
+      "subject": "Walk-in diagnostics",
+      "notes": "Customer brought in the device for a quick screen diagnostic.",
+      "date": "19 Aug 2026",
+      "time": "11:00 AM",
+      "staff": "Sameer Verma"
+    },
+    {
+      "id": "INT-1008",
+      "customerId": "CUST-001",
+      "channel": "WhatsApp",
+      "subject": "Payment link sent",
+      "notes": "Sent the repair invoice and payment link via WhatsApp.",
+      "date": "20 Aug 2026",
+      "time": "03:15 PM",
+      "staff": "Aman Gupta"
+    },
+    {
+      "id": "INT-1009",
+      "customerId": "CUST-001",
+      "customerName": "Rahul Sharma",
+      "customerPhone": "9876543210",
+      "channel": "Phone Call",
+      "subject": "API Integration Test",
+      "notes": "Testing POST API integration",
+      "date": "09 Dec 2026",
+      "time": "07:17 pm",
+      "staff": "Alex Morgan",
+      "type": "Support"
+    }
+  ],
   "notifications": [],
   "serviceRequests": [
     {
