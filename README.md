@@ -401,9 +401,21 @@ DeviceNexus/
   - **Day 1 & Auth:** Consolidated root `README.md`, fixed ESLint Jest globals, upgraded `api.js` internally to **Axios**, seeded `db.json` (`users`, `serviceRequests`, `warranties`, `followUps`), and implemented `Login.jsx` (Sign In + Create Account), `AuthContext.jsx`, `ProtectedRoute.jsx`, `router.jsx` route protection, and `Navbar`/`ProfileDropdown` Sign Out redirect.
   - **Day 2 (Service Requests, Warranty & Follow-ups):** Integrated `ServiceRequests.jsx` (`GET`, `POST`, `PATCH`), `Warranty.jsx` (`GET`, `POST`, `PATCH`), and `FollowUps.jsx` (`GET`, `POST`, `PATCH`) with JSON Server using `useJsonCollection` + `ApiErrorBanner` (loading, empty, error & retry states) while preserving `Settings.jsx` behavior.
 
-### Remaining Roadmap (Day 2 Finish & Day 3 Testing)
+### Final Stage — Remaining Work & 3-Session Completion Flow (Rubric-Aligned)
 
-| Day | Member 1 — Aarzoo | Member 2 — Khwaish | Member 3 — Lovish |
+To cover all **FEE-II Project Evaluation-III (40 Marks)** rubrics cleanly (UI/ES6+, React Architecture, REST APIs, Jest Testing, Production Optimizations, Deployment, and Viva), complete the final stage in **3 coordinated work sessions** (one per member, each merging via feature branch/PR into `main`):
+
+#### Session-by-Session Execution Flow
+
+| Session | Owner | Exact Tasks & Rubric Target | Suggested Commit / PR Flow |
 | --- | --- | --- | --- |
-| **Day 2 (Remaining)** | • *(Completed `Customers` & `Profile` APIs + tests)* | • Connect `Notifications` (`NotificationDropdown`) to JSON Server (`/notifications`) with unread/dismissed persistence *(Devices & Interactions completed)* | • *(Completed `ServiceRequests`, `Warranty` & `FollowUps` API integrations + `Settings` preserved)* |
-| **Day 3 (Final)** | • Run & verify full Jest suite across all modules<br>• Final integration & viva prep | • Write module tests for `Devices`, `Interactions` & `Notifications` (min 2 each)<br>• Test API failure & retry handling | • Write Jest tests for `Login`, `ProtectedRoute`, `ServiceRequests`, `Warranty`, `FollowUps`, and `Settings` (min 12 tests)<br>• Final integration, `npm test` / `npm run lint` / `npm run build`, PR merge to `main`, and viva prep |
+| **Session 1** | **Member 2 — Khwaish** | • Seed `notifications` in `frontend/db.json` and connect `Navbar.jsx` / `NotificationDropdown.jsx` to `/notifications` (`GET`, `PATCH` mark-as-read, `DELETE` dismiss) *(Rubric 2.3)*<br>• Add Jest + RTL tests for `Devices`, `Interactions`, and `Notifications` (min 2 tests each = 6+ tests, including API failure/retry checks) *(Rubric 2.4)* | Branch `feature/notifications-and-tests` → `npm test` & `npm run build` → PR/merge to `main` |
+| **Session 2** | **Member 3 — Lovish** | • Add `React.lazy()` + `<Suspense>` route code-splitting in `frontend/src/router.jsx` to reduce initial bundle size *(Rubric 2.4: lazy loading & code splitting)*<br>• Support `import.meta.env.VITE_API_URL \|\| "http://localhost:3001"` in `frontend/src/services/api.js` for deployment readiness *(Rubric 2.4: deployment)*<br>• Add Jest + RTL tests for `Login`, `ProtectedRoute`, `ServiceRequests`, `Warranty`, `FollowUps`, and `Settings` (min 2 tests each = 12+ tests) *(Rubric 2.4)* | Pull `main` → branch `feature/member3-tests-and-optimization` → `npm test`, `npm run lint`, `npm run build` → PR/merge to `main` |
+| **Session 3** | **Member 1 — Aarzoo (Lead) + All Members** | • Ensure `customers` in `frontend/db.json` has seeded demo records so live demo & `npm run server` start with rich data *(Rubric 1: smooth demo)*<br>• Clean the 2 remaining `react-hooks/set-state-in-effect` warnings in `Customers.jsx` and `Profile.jsx` *(Rubric 2.4: code quality)*<br>• Run complete verification (`npm test`, `npm run lint -- --max-warnings=0`, `npm run build`) across all 11 modules (22+ minimum tests)<br>• Deploy frontend build (e.g., Vercel/Netlify) and verify end-to-end demo + individual viva prep *(Rubric 2.4 & 2.5)* | Pull `main` → branch `feature/final-integration-polish` → full verify → merge to `main` → deploy & viva ready |
+
+#### Quick Member Checklist Before Final Viva
+
+- **Aarzoo (Member 1):** Customers CRUD + Profile APIs, Jest setup & test suite run, final integration & clean `eslint` warnings.
+- **Khwaish (Member 2):** `db.json` + `api.js` + `Devices`, `Interactions`, `Notifications` APIs & their Jest tests.
+- **Lovish (Member 3):** `Login` + `AuthContext` + `ProtectedRoute`, `ServiceRequests`, `Warranty`, `FollowUps`, `Settings`, `React.lazy()` optimization & Member 3 Jest tests.
+- **All Members:** Be ready to explain every line of your own assigned modules in individual viva without relying on notes.
