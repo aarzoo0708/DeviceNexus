@@ -44,13 +44,16 @@ function ServiceRequests() {
   const setActiveStatus = (status) => {
     setSearchParams(status === "All" ? {} : { status });
   };
-  const [selectedRequestId, setSelectedRequestId] = useState(() => searchParams.get("request"));
+  const [selectedRequestId, setSelectedRequestId] = useState(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(
     () => Boolean(location.state?.openCreateModal)
   );
 
-  const selectedRequest = selectedRequestId
-    ? requests.find((r) => r.id === selectedRequestId) || null
+  const requestedRequestId = searchParams.get("request");
+  const activeRequestId = requestedRequestId || selectedRequestId;
+
+  const selectedRequest = activeRequestId
+    ? requests.find((r) => r.id === activeRequestId) || null
     : null;
 
   useEffect(() => {
@@ -231,7 +234,14 @@ function ServiceRequests() {
       {selectedRequest && (
         <ServiceRequestDetailModal
           request={selectedRequest}
-          onClose={() => setSelectedRequestId(null)}
+          onClose={() => {
+            setSelectedRequestId(null);
+            if (requestedRequestId) {
+              const nextParams = new URLSearchParams(searchParams);
+              nextParams.delete("request");
+              setSearchParams(nextParams, { replace: true });
+            }
+          }}
           onStatusChange={handleStatusChange}
         />
       )}

@@ -1,9 +1,12 @@
-import { FiUsers, FiCpu, FiAlertTriangle, FiTool, FiBell, FiX } from "react-icons/fi";
+import { FiUsers, FiCpu, FiAlertTriangle, FiTool, FiBell, FiX, FiAlertCircle } from "react-icons/fi";
 import styles from "./Navbar.module.css";
 
 function NotificationDropdown({
   notifications,
   unreadCount,
+  isLoading = false,
+  errorMsg = "",
+  onRetry,
   onMarkAllAsRead,
   onClearAll,
   onNotificationClick,
@@ -41,8 +44,33 @@ function NotificationDropdown({
         </div>
       </div>
 
+      {errorMsg && (
+        <div
+          role="alert"
+          className="mx-3 mt-3 p-3 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 rounded-xl text-xs font-medium flex items-center justify-between gap-2"
+        >
+          <span className="flex items-center gap-1.5 min-w-0">
+            <FiAlertCircle size={14} className="shrink-0" />
+            <span className="break-words">{errorMsg}</span>
+          </span>
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="px-2 py-1 rounded-lg border border-rose-300 dark:border-rose-700 bg-white dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-200 font-semibold transition-colors cursor-pointer shrink-0"
+            >
+              Retry
+            </button>
+          )}
+        </div>
+      )}
+
       <div className={styles.notificationList}>
-        {notifications.length > 0 ? (
+        {isLoading && notifications.length === 0 ? (
+          <div className={styles.notificationEmptyState}>
+            <p className={styles.emptyDesc}>Loading notifications...</p>
+          </div>
+        ) : notifications.length > 0 ? (
           notifications.map((item) => (
             <div
               key={item.id}

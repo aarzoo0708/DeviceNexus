@@ -3,6 +3,8 @@ import { useState, useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { FiMenu, FiSearch, FiBell, FiChevronDown, FiX } from "react-icons/fi";
 import { useAuth } from "../../contexts/AuthContext";
+import { get, patch, del } from "../../services/api";
+import { useJsonCollection } from "../../hooks/useJsonCollection";
 import LoginModal from "../common/LoginModal/LoginModal";
 import NotificationDropdown from "./NotificationDropdown";
 import ProfileDropdown from "./ProfileDropdown";
@@ -21,40 +23,12 @@ const pageTitles = {
   "/profile": "Profile",
 };
 
-const INITIAL_NOTIFICATIONS = [
-  {
-    id: "notif-1",
-    title: "New Customer Added",
-    message: "Rahul Sharma created a new customer profile.",
-    time: "10m ago",
-    unread: true,
-    type: "customer",
-  },
-  {
-    id: "notif-2",
-    title: "New Device Registered",
-    message: "MacBook Pro M2 was assigned to Priya Kapoor.",
-    time: "25m ago",
-    unread: true,
-    type: "device",
-  },
-  {
-    id: "notif-3",
-    title: "Device Warranty Expiring",
-    message: "Warranty for Dell XPS 15 (CUST-001) expires in 5 days.",
-    time: "1h ago",
-    unread: true,
-    type: "warranty",
-  },
-  {
-    id: "notif-5",
-    title: "Service Request Update",
-    message: "Request #REQ-1024 status updated to 'In Progress'.",
-    time: "5h ago",
-    unread: false,
-    type: "request",
-  },
-];
+const FALLBACK_NOTIFICATION_PATHS = {
+  "notif-1": "/service-requests?request=REQ-1023",
+  "notif-5": "/service-requests?request=REQ-1024",
+  "notif-3": "/warranty?policy=WAR-501",
+  "notif-2": "/devices?device=DEV-1006",
+};
 
 function Navbar({ onToggleSidebar }) {
   const data = useAppData();
@@ -74,7 +48,14 @@ function Navbar({ onToggleSidebar }) {
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
-  const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS);
+  const {
+    items: notifications,
+    setItems: setNotifications,
+    isLoading: isNotificationsLoading,
+    errorMsg: notificationsError,
+    setErrorMsg: setNotificationsError,
+    retry: retryNotifications,
+  } = useJsonCollection("/notifications", "notifications");
   const [searchQuery, setSearchQuery] = useState("");
   const [isSearchOpen, setIsSearchOpen] = useState(false);
 
@@ -121,23 +102,93 @@ function Navbar({ onToggleSidebar }) {
     setIsNotificationOpen(false);
   };
 
-  const handleMarkAllAsRead = () => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, unread: false })));
+  const handleMarkAllAsRead = async () => {
+    const unreadItems = notifications.filter((n) => n.unread);
+    if (unreadItems.length === 0) return;
+
+    try {
+      const updatedItems = await Promise.all(
+        unreadItems.map((n) =>
+          patch(`/notifications/${encodeURIComponent(n.id)}`, { unread: false })
+        )
+      );
+      const updatedById = new Map(updatedItems.map((item) => [item.id, item]));
+      setNotifications((prev) =>
+        prev.map((n) => updatedById.get(n.id) || n)
+      );
+      setNotificationsError("");
+    } catch (err) {
+      setNotificationsError(
+        err.message || "Failed to mark all notifications as read."
+      );
+      try {
+        const latest = await get("/notifications");
+        if (Array.isArray(latest)) setNotifications(latest);
+      } catch {
+        // Keep current state and error message visible for retry
+      }
+    }
   };
 
-  const handleClearAll = () => {
-    setNotifications([]);
+  const handleClearAll = async () => {
+    if (notifications.length === 0) return;
+
+    try {
+      await Promise.all(
+        notifications.map((n) =>
+          del(`/notifications/${encodeURIComponent(n.id)}`)
+        )
+      );
+      setNotifications([]);
+      setNotificationsError("");
+    } catch (err) {
+      setNotificationsError(err.message || "Failed to clear notifications.");
+      try {
+        const latest = await get("/notifications");
+        if (Array.isArray(latest)) setNotifications(latest);
+      } catch {
+        // Keep current state and error message visible for retry
+      }
+    }
   };
 
-  const handleDismissNotification = (id, e) => {
+  const handleDismissNotification = async (id, e) => {
     e.stopPropagation();
-    setNotifications((prev) => prev.filter((n) => n.id !== id));
+    try {
+      await del(`/notifications/${encodeURIComponent(id)}`);
+      setNotifications((prev) => prev.filter((n) => n.id !== id));
+      setNotificationsError("");
+    } catch (err) {
+      setNotificationsError(err.message || "Failed to dismiss notification.");
+    }
   };
 
-  const handleNotificationClick = (id) => {
-    setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, unread: false } : n))
-    );
+  const handleNotificationClick = async (id) => {
+    const target = notifications.find((n) => n.id === id);
+    if (!target) return;
+
+    const destinationPath = target.path || FALLBACK_NOTIFICATION_PATHS[id];
+
+    if (target.unread) {
+      try {
+        const updated = await patch(
+          `/notifications/${encodeURIComponent(id)}`,
+          { unread: false }
+        );
+        setNotifications((prev) =>
+          prev.map((n) => (n.id === id ? { ...n, ...updated, unread: false } : n))
+        );
+        setNotificationsError("");
+      } catch (err) {
+        setNotificationsError(err.message || "Failed to update notification.");
+        return;
+      }
+    }
+
+    if (destinationPath) {
+      setIsNotificationOpen(false);
+      navigate(destinationPath);
+    }
   };
 
   const handleSignOut = () => {
@@ -343,6 +394,9 @@ function Navbar({ onToggleSidebar }) {
             <NotificationDropdown
               notifications={notifications}
               unreadCount={unreadCount}
+              isLoading={isNotificationsLoading}
+              errorMsg={notificationsError}
+              onRetry={retryNotifications}
               onMarkAllAsRead={handleMarkAllAsRead}
               onClearAll={handleClearAll}
               onNotificationClick={handleNotificationClick}

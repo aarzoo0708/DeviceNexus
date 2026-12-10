@@ -1,7 +1,7 @@
 import { useAppData } from "../contexts/DataContext";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router";
-import { del, put } from "../services/api";
+import { del, get, put } from "../services/api";
 import { validateName, validateEmail, validatePhone, validateText } from "../utils/validation";
 import { FiArrowLeft, FiPlusCircle, FiTool } from "react-icons/fi";
 import PageHeader from "../components/common/PageHeader/PageHeader";
@@ -28,11 +28,58 @@ function CustomerDetails() {
   const allServices = data.serviceRequests;
 
   const customer = customers.find((entry) => String(entry.id) === id);
+  const [isLoading, setIsLoading] = useState(!data.customersLoaded && !customer);
   const [isEditing, setIsEditing] = useState(false);
   const [formData, setFormData] = useState({});
   const [errors, setErrors] = useState({});
   const [apiError, setApiError] = useState("");
   const [deleteError, setDeleteError] = useState("");
+
+  useEffect(() => {
+    if (data.customersLoaded || customer) return undefined;
+
+    const controller = new AbortController();
+    let isActive = true;
+
+    async function fetchCustomers() {
+      try {
+        const result = await get("/customers", { signal: controller.signal });
+        if (isActive && Array.isArray(result)) {
+          data.actions.loadCustomers(result);
+        }
+      } catch (err) {
+        if (isActive && err.name !== "CanceledError" && err.name !== "AbortError") {
+          setApiError(err.message || "Could not load customer details.");
+        }
+      } finally {
+        if (isActive) {
+          setIsLoading(false);
+        }
+      }
+    }
+
+    fetchCustomers();
+    return () => {
+      isActive = false;
+      controller.abort();
+    };
+  }, [customer, data.actions, data.customersLoaded]);
+
+  if (isLoading && !customer) {
+    return (
+      <div className="space-y-6">
+        <PageHeader
+          title="Customer Details"
+          description="Loading customer profile..."
+        />
+        <Card>
+          <div className="p-8 text-center text-sm text-slate-500 dark:text-slate-400" role="status">
+            Loading customer details...
+          </div>
+        </Card>
+      </div>
+    );
+  }
 
   if (!customer) {
     return (

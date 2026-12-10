@@ -231,7 +231,44 @@
       "type": "Support"
     }
   ],
-  "notifications": [],
+  "notifications": [
+    {
+      "id": "notif-1",
+      "title": "New Service Request",
+      "message": "REQ-1023 (Dell XPS 15): Battery draining rapidly within 2 hours — status is 'New'.",
+      "time": "17 Aug 2026",
+      "unread": true,
+      "type": "request",
+      "path": "/service-requests?request=REQ-1023"
+    },
+    {
+      "id": "notif-5",
+      "title": "Service Request Update",
+      "message": "REQ-1024 (DEV-1001): Keyboard not working — status is 'In Progress' (Sameer Verma).",
+      "time": "17 Aug 2026, 02:15 PM",
+      "unread": true,
+      "type": "request",
+      "path": "/service-requests?request=REQ-1024"
+    },
+    {
+      "id": "notif-3",
+      "title": "Warranty Policy Active",
+      "message": "WAR-501 for MacBook Pro 16\" (DEV-1001) expires on 15 Jan 2027.",
+      "time": "16 Aug 2026",
+      "unread": true,
+      "type": "warranty",
+      "path": "/warranty?policy=WAR-501"
+    },
+    {
+      "id": "notif-2",
+      "title": "Registered Device Record",
+      "message": "ThinkPad X1 Carbon (DEV-1006, S/N PF-4A9011X) — Active Laptop.",
+      "time": "01 Mar 2024",
+      "unread": true,
+      "type": "device",
+      "path": "/devices?device=DEV-1006"
+    }
+  ],
   "serviceRequests": [
     {
       "id": "REQ-1024",

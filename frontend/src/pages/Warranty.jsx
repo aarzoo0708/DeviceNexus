@@ -21,7 +21,7 @@ import {
 
 function Warranty() {
   const data = useAppData();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const customers = data.customers;
   const devices = data.devices;
 
@@ -36,9 +36,7 @@ function Warranty() {
 
   const [searchQuery, setSearchQuery] = useState("");
   const [activeStatus, setActiveStatus] = useState("All");
-  const [selectedWarrantyId, setSelectedWarrantyId] = useState(() =>
-    searchParams.get("policy")
-  );
+  const [selectedWarrantyId, setSelectedWarrantyId] = useState(null);
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
 
   // Derive dynamic status & daysRemaining for every warranty based on actual expiry date
@@ -51,9 +49,12 @@ function Warranty() {
     };
   });
 
+  const requestedPolicyId = searchParams.get("policy");
+  const activeWarrantyId = requestedPolicyId || selectedWarrantyId;
+
   // Keep selectedWarranty updated when data changes
-  const activeSelectedWarranty = selectedWarrantyId
-    ? processedWarranties.find((w) => w.id === selectedWarrantyId) || null
+  const activeSelectedWarranty = activeWarrantyId
+    ? processedWarranties.find((w) => w.id === activeWarrantyId) || null
     : null;
 
   // Compute status counts for filter chips
@@ -274,7 +275,14 @@ function Warranty() {
       {activeSelectedWarranty && (
         <WarrantyDetailModal
           warranty={activeSelectedWarranty}
-          onClose={() => setSelectedWarrantyId(null)}
+          onClose={() => {
+            setSelectedWarrantyId(null);
+            if (requestedPolicyId) {
+              const nextParams = new URLSearchParams(searchParams);
+              nextParams.delete("policy");
+              setSearchParams(nextParams, { replace: true });
+            }
+          }}
           onExtend={handleExtendWarranty}
         />
       )}

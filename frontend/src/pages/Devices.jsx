@@ -1,6 +1,6 @@
 import { useAppData } from "../contexts/DataContext";
 import { useState, useEffect } from "react";
-import { useLocation, useNavigate } from "react-router";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { FiPlus, FiEye, FiEdit2, FiTrash2, FiAlertCircle } from "react-icons/fi";
 import { get, post, put, patch, del } from "../services/api";
 import PageHeader from "../components/common/PageHeader/PageHeader";
@@ -27,6 +27,7 @@ function Devices() {
   const data = useAppData();
   const location = useLocation();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   // Shared application state (customers & serviceRequests remain in DataContext)
   const customers = data.customers;
@@ -47,7 +48,12 @@ function Devices() {
   const [isAddModalOpen, setIsAddModalOpen] = useState(
     () => Boolean(location.state?.openAddModal)
   );
-  const [viewingDevice, setViewingDevice] = useState(null);
+  const [manualViewingDevice, setManualViewingDevice] = useState(null);
+  const requestedDeviceId = searchParams.get("device");
+  const viewingDevice =
+    (requestedDeviceId
+      ? devices.find((d) => d.id === requestedDeviceId) || null
+      : null) || manualViewingDevice;
   const [editingDevice, setEditingDevice] = useState(null);
   const [notificationMsg, setNotificationMsg] = useState("");
 
@@ -278,7 +284,7 @@ function Devices() {
           type="button"
           className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 dark:border-[#334155] bg-slate-50 dark:bg-[#111827] hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors cursor-pointer"
           title="View Details"
-          onClick={() => setViewingDevice(device)}
+          onClick={() => setManualViewingDevice(device)}
         >
           <FiEye size={13} /> View
         </button>
@@ -421,10 +427,22 @@ function Devices() {
       {viewingDevice && (
         <ViewDeviceModal
           device={viewingDevice}
-          onClose={() => setViewingDevice(null)}
+          onClose={() => {
+            setManualViewingDevice(null);
+            if (requestedDeviceId) {
+              const nextParams = new URLSearchParams(searchParams);
+              nextParams.delete("device");
+              setSearchParams(nextParams, { replace: true });
+            }
+          }}
           onEdit={() => {
             setEditingDevice({ ...viewingDevice });
-            setViewingDevice(null);
+            setManualViewingDevice(null);
+            if (requestedDeviceId) {
+              const nextParams = new URLSearchParams(searchParams);
+              nextParams.delete("device");
+              setSearchParams(nextParams, { replace: true });
+            }
           }}
           getStatusBadgeVariant={getStatusBadgeVariant}
           getWarrantyBadgeVariant={getWarrantyBadgeVariant}
