@@ -4,6 +4,7 @@ import { useSearchParams } from "react-router";
 import { FiPlus, FiShield } from "react-icons/fi";
 import { post, patch } from "../services/api";
 import { useJsonCollection } from "../hooks/useJsonCollection";
+import { formatShortDate } from "../utils/dateFormat";
 import PageHeader from "../components/common/PageHeader/PageHeader";
 import Button from "../components/common/Button/Button";
 import Card from "../components/common/Card/Card";
@@ -119,11 +120,7 @@ function Warranty() {
     const expiry = new Date(target.expiryDate);
     expiry.setFullYear(expiry.getFullYear() + additionalYears);
     const updatedFields = {
-      expiryDate: expiry.toLocaleDateString("en-GB", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      }),
+      expiryDate: formatShortDate(expiry),
       status: "Active",
       daysRemaining: (target.daysRemaining || 0) + additionalYears * 365,
     };

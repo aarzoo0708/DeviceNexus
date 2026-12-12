@@ -360,6 +360,7 @@ DeviceNexus/
         ├── hooks/
         │   └── useJsonCollection.js    # Shared JSON Server fetch/loading/retry hook
         ├── utils/
+        │   ├── dateFormat.js           # Shared date/timestamp formatting helpers
         │   └── validation.js           # Shared form validation helpers
         ├── components/
         │   ├── common/                 # Reusable UI (Button, Badge, Card, DataTable, ApiErrorBanner, ProtectedRoute, etc.)

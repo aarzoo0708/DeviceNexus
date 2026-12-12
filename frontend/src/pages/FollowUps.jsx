@@ -18,6 +18,7 @@ import {
 } from "react-icons/fi";
 import { post, patch } from "../services/api";
 import { useJsonCollection } from "../hooks/useJsonCollection";
+import { formatDateTimeStamp } from "../utils/dateFormat";
 import PageHeader from "../components/common/PageHeader/PageHeader";
 import Button from "../components/common/Button/Button";
 import Card from "../components/common/Card/Card";
@@ -125,12 +126,7 @@ function FollowUps() {
   };
 
   const handleComplete = async (id, completionNotes = "") => {
-    const now = new Date();
-    const completedAt = `${now.toLocaleDateString("en-GB", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    })}, ${now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+    const completedAt = formatDateTimeStamp();
     const noteText = completionNotes || "Marked as completed by staff.";
 
     try {
@@ -149,13 +145,20 @@ function FollowUps() {
     }
   };
 
+  const appendRescheduleNote = (existingNotes, newDate, newTime, reason) => {
+    if (!reason) return existingNotes || "";
+    const tag = `[Rescheduled to ${newDate} ${newTime || ""}: ${reason}]`;
+    return existingNotes ? `${existingNotes}\n${tag}` : tag;
+  };
+
   const handleReschedule = async (id, newDate, newTime, reason) => {
     const target = followUps.find((entry) => entry.id === id);
-    const updatedNotes = reason
-      ? target?.notes
-        ? `${target.notes}\n[Rescheduled to ${newDate} ${newTime || ""}: ${reason}]`
-        : `[Rescheduled to ${newDate} ${newTime || ""}: ${reason}]`
-      : target?.notes || "";
+    const updatedNotes = appendRescheduleNote(
+      target?.notes,
+      newDate,
+      newTime,
+      reason
+    );
 
     const updatedFields = {
       dueDate: newDate,

@@ -4,6 +4,7 @@ import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { FiPlus, FiInbox } from "react-icons/fi";
 import { post, patch } from "../services/api";
 import { useJsonCollection } from "../hooks/useJsonCollection";
+import { formatDateTimeStamp } from "../utils/dateFormat";
 import PageHeader from "../components/common/PageHeader/PageHeader";
 import Button from "../components/common/Button/Button";
 import Card from "../components/common/Card/Card";
@@ -118,18 +119,11 @@ function ServiceRequests() {
   // Handler for status update via JSON Server
   const handleStatusChange = async (reqId, newStatus) => {
     const target = requests.find((entry) => entry.id === reqId);
-    const now = new Date();
-    const date = `${now.toLocaleDateString("en-GB", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    })}, ${now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
-
     const updatedTimeline = [
       ...(target?.timeline || []),
       {
         step: newStatus,
-        date,
+        date: formatDateTimeStamp(),
         note: `Status updated to '${newStatus}' by staff member`,
       },
     ];
