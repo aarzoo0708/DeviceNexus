@@ -24,7 +24,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['src/contexts/**/*.{js,jsx}'],
+    files: ['src/contexts/**/*.{js,jsx}', 'src/router.jsx'],
     rules: {
       'react-refresh/only-export-components': 'off',
     },

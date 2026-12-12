@@ -1,27 +1,41 @@
+import { lazy, Suspense } from "react";
 import { createBrowserRouter } from "react-router";
 
 import AppLayout from "./components/layout/AppLayout";
 import ProtectedRoute from "./components/common/ProtectedRoute/ProtectedRoute";
 
-import Login from "./pages/Login";
-import Dashboard from "./pages/Dashboard";
-import Customers from "./pages/Customers";
-import AddCustomer from "./pages/AddCustomer";
-import CustomerDetails from "./pages/CustomerDetails";
-import Devices from "./pages/Devices";
-import ServiceRequests from "./pages/ServiceRequests";
+const Login = lazy(() => import("./pages/Login"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const Customers = lazy(() => import("./pages/Customers"));
+const AddCustomer = lazy(() => import("./pages/AddCustomer"));
+const CustomerDetails = lazy(() => import("./pages/CustomerDetails"));
+const Devices = lazy(() => import("./pages/Devices"));
+const ServiceRequests = lazy(() => import("./pages/ServiceRequests"));
+const Warranty = lazy(() => import("./pages/Warranty"));
+const Interactions = lazy(() => import("./pages/Interactions"));
+const FollowUps = lazy(() => import("./pages/FollowUps"));
+const Settings = lazy(() => import("./pages/Settings"));
+const Profile = lazy(() => import("./pages/Profile"));
+const NotFound = lazy(() => import("./pages/NotFound"));
 
-import Warranty from "./pages/Warranty";
-import Interactions from "./pages/Interactions";
-import FollowUps from "./pages/FollowUps";
-import Settings from "./pages/Settings";
-import Profile from "./pages/Profile";
-import NotFound from "./pages/NotFound";
+function withSuspense(LazyPage) {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-[40vh] flex items-center justify-center text-sm font-medium text-text-secondary">
+          Loading page...
+        </div>
+      }
+    >
+      <LazyPage />
+    </Suspense>
+  );
+}
 
 const router = createBrowserRouter([
   {
     path: "/login",
-    Component: Login,
+    element: withSuspense(Login),
   },
   {
     path: "/",
@@ -33,23 +47,23 @@ const router = createBrowserRouter([
 
     // Every page below shares the sidebar and navbar from AppLayout.
     children: [
-      { index: true, Component: Dashboard },
-      { path: "customers", Component: Customers },
-      { path: "customers/add", Component: AddCustomer },
-      { path: "customers/:id", Component: CustomerDetails },
-      { path: "devices", Component: Devices },
-      { path: "service-requests", Component: ServiceRequests },
-      { path: "warranty", Component: Warranty },
-      { path: "interactions", Component: Interactions },
-      { path: "follow-ups", Component: FollowUps },
-      { path: "settings", Component: Settings },
-      { path: "profile", Component: Profile },
+      { index: true, element: withSuspense(Dashboard) },
+      { path: "customers", element: withSuspense(Customers) },
+      { path: "customers/add", element: withSuspense(AddCustomer) },
+      { path: "customers/:id", element: withSuspense(CustomerDetails) },
+      { path: "devices", element: withSuspense(Devices) },
+      { path: "service-requests", element: withSuspense(ServiceRequests) },
+      { path: "warranty", element: withSuspense(Warranty) },
+      { path: "interactions", element: withSuspense(Interactions) },
+      { path: "follow-ups", element: withSuspense(FollowUps) },
+      { path: "settings", element: withSuspense(Settings) },
+      { path: "profile", element: withSuspense(Profile) },
     ],
   },
 
   {
     path: "*",
-    Component: NotFound,
+    element: withSuspense(NotFound),
   },
 ]);
 
