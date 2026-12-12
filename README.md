@@ -33,9 +33,9 @@
 
 | Member | Role | Assigned Modules & Responsibilities | Primary Owned / Assigned Files | Feature Branch |
 | --- | --- | --- | --- | --- |
-| **Member 1 — Aarzoo** | **Testing Lead** | • Configure Jest + React Testing Library + shared test setup<br>• Integrate `Customers` CRUD & `Profile` with JSON Server<br>• Execute & verify full test suite (min 2 tests/module) | `frontend/jest.config.cjs`, `frontend/jest.setup.cjs`, `frontend/babel.config.cjs`<br>`frontend/src/pages/Customers.jsx`, `AddCustomer.jsx`, `CustomerDetails.jsx`, `Profile.jsx`<br>`frontend/src/components/customers/*`<br>`frontend/src/pages/Customers.test.jsx`, `Profile.test.jsx` | `feature/customers-profile-testing` |
-| **Member 2 — Khwaish** | **API Setup Lead** | • Set up JSON Server, shared `db.json` schema & API docs<br>• Maintain shared Axios API helper (`src/services/api.js`)<br>• Integrate `Devices`, `Interactions` & `Notifications` with JSON Server + write module tests | `frontend/db.json` (structure + `devices`, `interactions`, `notifications`)<br>`frontend/src/services/api.js`<br>`frontend/src/pages/Devices.jsx`, `Interactions.jsx`<br>`frontend/src/components/devices/*`, `interactions/*`, `NotificationDropdown.jsx` | `feature/devices-interactions-notifications` |
-| **Member 3 — Lovish** | **Authentication Lead** | • Build `Login` page (`Sign In` + `Create Account` registration), update `AuthContext` (`user`, `loading`, `login()`, `register()`, `logout()`), `ProtectedRoute`, `router.jsx`, & `Navbar`/`ProfileDropdown` logout<br>• Integrate `ServiceRequests`, `Warranty` & `FollowUps` with JSON Server + preserve `Settings`<br>• Write Auth, ProtectedRoute & assigned module tests | `frontend/db.json` (`users`, `serviceRequests`, `warranties`, `followUps`)<br>`frontend/src/pages/Login.jsx`, `ServiceRequests.jsx`, `Warranty.jsx`, `FollowUps.jsx`, `Settings.jsx`<br>`frontend/src/contexts/AuthContext.jsx`, `frontend/src/router.jsx`, `frontend/src/hooks/useJsonCollection.js`<br>`frontend/src/components/common/ProtectedRoute/ProtectedRoute.jsx`, `ApiErrorBanner/ApiErrorBanner.jsx`, `layout/Navbar.jsx`, `ProfileDropdown.jsx`<br>`frontend/src/components/serviceRequests/*`, `warranty/*`, `followUps/*` | `feature/service-warranty-followups` |
+| **Member 1 — Aarzoo** | **Testing Lead & Customers/Profile** | • Configured Jest + React Testing Library + Babel test pipeline<br>• Integrated `Customers` CRUD (`GET`, `POST`, `PUT`, `DELETE`) & `Profile` (`GET`, `PUT`) with JSON Server<br>• Wrote `Customers.test.jsx` & `Profile.test.jsx` (28 tests) and coordinates final test execution | `frontend/jest.config.cjs`, `frontend/jest.setup.cjs`, `frontend/babel.config.cjs`<br>`frontend/src/pages/Customers.jsx`, `AddCustomer.jsx`, `CustomerDetails.jsx`, `Profile.jsx`<br>`frontend/src/components/customers/*`<br>`frontend/src/pages/Customers.test.jsx`, `Profile.test.jsx` | `feature/customers-profile-testing` |
+| **Member 2 — Khwaish** | **API Setup Lead & Devices/Interactions/Notifications** | • Set up JSON Server (`0.17.4`), shared `db.json` schema & `src/services/api.js`<br>• Integrated `Devices`, `Interactions` & `Notifications` (`Navbar` + `NotificationDropdown` + deep links) with JSON Server<br>• Writes module tests for `Devices`, `Interactions` & `Notifications` | `frontend/db.json` (structure + `devices`, `interactions`, `notifications`)<br>`frontend/src/services/api.js`<br>`frontend/src/pages/Devices.jsx`, `Interactions.jsx`<br>`frontend/src/components/devices/*`, `interactions/*`, `layout/Navbar.jsx` (notifications), `layout/NotificationDropdown.jsx` | `feature/devices-interactions-notifications` |
+| **Member 3 — Lovish** | **Authentication Lead, Service Ops & Optimization** | • Built `Login` (`Sign In` + `Create Account`), `AuthContext`, `ProtectedRoute`, route protection & `Navbar`/`ProfileDropdown` Sign Out<br>• Integrated `ServiceRequests`, `Warranty` & `FollowUps` with JSON Server + preserved `Settings`<br>• Added `useJsonCollection` hook, `ApiErrorBanner`, `React.lazy()` code-splitting & `VITE_API_URL` env support<br>• Wrote Jest tests for `Login`, `ProtectedRoute`, `ServiceRequests`, `Warranty`, `FollowUps` & `Settings` | `frontend/db.json` (`users`, `serviceRequests`, `warranties`, `followUps`)<br>`frontend/src/pages/Login.jsx`, `ServiceRequests.jsx`, `Warranty.jsx`, `FollowUps.jsx`, `Settings.jsx`<br>`frontend/src/contexts/AuthContext.jsx`, `frontend/src/router.jsx`, `frontend/src/hooks/useJsonCollection.js`<br>`frontend/src/components/common/ProtectedRoute/*`, `ApiErrorBanner/*`, `layout/ProfileDropdown.jsx`<br>`frontend/src/components/serviceRequests/*`, `warranty/*`, `followUps/*`<br>`Login.test.jsx`, `ProtectedRoute.test.jsx`, `ServiceRequests.test.jsx`, `Warranty.test.jsx`, `FollowUps.test.jsx`, `Settings.test.jsx` | `feature/member3-tests-and-optimization` |
 | **Shared / Core** | **All Members** | • Coordinate changes on shared layout, data context, styles & package config before committing | `frontend/package.json`, `frontend/eslint.config.js`, `frontend/src/main.jsx`, `frontend/src/index.css`, `frontend/src/contexts/DataContext.jsx`, `ThemeContext.jsx`, `frontend/src/pages/Dashboard.jsx`, `frontend/src/components/dashboard/*`, `common/*`, `utils/validation.js`, `data/initialData.js` | PRs into `main` |
 
 ---
@@ -372,50 +372,53 @@ DeviceNexus/
         │   ├── interactions/           # Interaction modals
         │   └── followUps/              # Follow-up filters & modals
         └── pages/
-            ├── Login.jsx               # Public Sign In & Create Account page
+            ├── Login.jsx / Login.test.jsx
             ├── Dashboard.jsx
             ├── Customers.jsx / AddCustomer.jsx / CustomerDetails.jsx / Customers.test.jsx
             ├── Devices.jsx
-            ├── ServiceRequests.jsx
-            ├── Warranty.jsx
+            ├── ServiceRequests.jsx / ServiceRequests.test.jsx
+            ├── Warranty.jsx / Warranty.test.jsx
             ├── Interactions.jsx
-            ├── FollowUps.jsx
-            ├── Settings.jsx
+            ├── FollowUps.jsx / FollowUps.test.jsx
+            ├── Settings.jsx / Settings.test.jsx
             ├── Profile.jsx / Profile.test.jsx
             └── NotFound.jsx
 ```
 
 ---
 
-## Phase 3 Progress & Next 2 Days Plan
+## Viva Feature Segregation Guide (Who Explains What)
 
-### Completed (Day 1 + Day 2 Integrations)
+Use this summary during the individual & team viva so each member clearly explains their own implementation:
 
-- **Member 1 (Aarzoo):**
-  - **Day 1:** Jest + React Testing Library setup (`jest.config.cjs`, `jest.setup.cjs`, `babel.config.cjs`).
-  - **Day 2:** Connected `Customers` (`GET`, `POST`, `PUT`, `DELETE`) and `Profile` (`GET`, `PUT`) to JSON Server (`/customers`, `/users`), and expanded `Customers.test.jsx` + `Profile.test.jsx` (28 passing tests).
-- **Member 2 (Khwaish):**
-  - **Day 1:** JSON Server (`0.17.4`) setup, `db.json` base schema, `src/services/api.js` helper, and API endpoint documentation.
-  - **Day 2 (Devices & Interactions):** Seeded `devices` (`DEV-1001`–`DEV-1008`) and `interactions` (`INT-1001`–`INT-1008`) in `db.json`; integrated `Devices.jsx` (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`) and `Interactions.jsx` (`GET`, `POST`) with loading states, retryable error handling, `AbortController`, collision-safe IDs, and `DataContext` mirroring.
-- **Member 3 (Lovish):**
-  - **Day 1 & Auth:** Consolidated root `README.md`, fixed ESLint Jest globals, upgraded `api.js` internally to **Axios**, seeded `db.json` (`users`, `serviceRequests`, `warranties`, `followUps`), and implemented `Login.jsx` (Sign In + Create Account), `AuthContext.jsx`, `ProtectedRoute.jsx`, `router.jsx` route protection, and `Navbar`/`ProfileDropdown` Sign Out redirect.
-  - **Day 2 (Service Requests, Warranty & Follow-ups):** Integrated `ServiceRequests.jsx` (`GET`, `POST`, `PATCH`), `Warranty.jsx` (`GET`, `POST`, `PATCH`), and `FollowUps.jsx` (`GET`, `POST`, `PATCH`) with JSON Server using `useJsonCollection` + `ApiErrorBanner` (loading, empty, error & retry states) while preserving `Settings.jsx` behavior.
+### 1. Member 1 — Aarzoo (Customers, Profile & Testing Infrastructure)
+- **What she built:** Configured Jest + React Testing Library + Babel + `jsdom` (`jest.config.cjs`, `jest.setup.cjs`, `babel.config.cjs`), removed Redux in favor of `DataContext`, integrated `Customers.jsx` / `AddCustomer.jsx` / `CustomerDetails.jsx` (`GET`, `POST`, `PUT`, `DELETE` on `/customers`) and `Profile.jsx` (`GET`, `PUT` on `/users`), and authored `Customers.test.jsx` + `Profile.test.jsx` (**28 passing tests**).
+- **Viva talking points:** Controlled form validation (`validation.js`), syncing `DataContext` with JSON Server, handling numeric/string IDs, and writing ESM Jest tests with `jest.unstable_mockModule`.
 
-### Final Stage — Remaining Work & 3-Session Completion Flow (Rubric-Aligned)
+### 2. Member 2 — Khwaish (JSON Server, API Helper, Devices, Interactions & Notifications)
+- **What she built:** Configured `json-server@0.17.4` (`db.json`, `npm run server`), created the shared API client (`src/services/api.js`), seeded `devices`, `interactions`, and `notifications` in `db.json`, integrated `Devices.jsx` (`GET`, `POST`, `PUT`, `PATCH`, `DELETE` + active-request retire guard), `Interactions.jsx` (`GET`, `POST`), and `Navbar.jsx` / `NotificationDropdown.jsx` (`GET`, `PATCH` mark-as-read, `DELETE` dismiss + deep links into `CustomerDetails`, `Devices`, `ServiceRequests`, and `Warranty`).
+- **Viva talking points:** REST CRUD verbs (`PUT` vs `PATCH` vs `DELETE`), `AbortController` cleanup, collision-safe ID generation, and notification deep-linking via URL search params.
 
-To cover all **FEE-II Project Evaluation-III (40 Marks)** rubrics cleanly (UI/ES6+, React Architecture, REST APIs, Jest Testing, Production Optimizations, Deployment, and Viva), complete the final stage in **3 coordinated work sessions** (one per member, each merging via feature branch/PR into `main`):
+### 3. Member 3 — Lovish (Auth, Protected Routes, Service Ops, Warranty, Follow-ups, Optimization & Tests)
+- **What he built:**
+  - **Authentication & Routing:** Built `Login.jsx` (Sign In + Create Account tabs with validation & collapsible quick team sign-in), updated `AuthContext.jsx` (`login`, `register`, `logout`, `localStorage` session persistence), built `ProtectedRoute.jsx`, protected all CRM routes in `router.jsx`, and connected `Navbar`/`ProfileDropdown` Sign Out redirect.
+  - **Assigned Modules & Shared Helpers:** Built `useJsonCollection.js` + `ApiErrorBanner.jsx`, integrated `ServiceRequests.jsx` (`GET`, `POST`, `PATCH` status & timeline), `Warranty.jsx` (`GET`, `POST`, `PATCH` 1-year extension + dynamic status calculation), and `FollowUps.jsx` (`GET`, `POST`, `PATCH` complete & reschedule), while preserving `Settings.jsx` (Dark/Light/System theme & preferences).
+  - **Production Optimization & Tests:** Added `React.lazy()` + `<Suspense>` route code-splitting in `router.jsx` (reducing main JS chunk from 583 kB to 248 kB), added `VITE_API_URL` support in `api.js`, upgraded `api.js` internally to Axios, consolidated `README.md`, and wrote **15 Jest tests** across `Login.test.jsx`, `ProtectedRoute.test.jsx`, `ServiceRequests.test.jsx`, `Warranty.test.jsx`, `FollowUps.test.jsx`, and `Settings.test.jsx`.
+- **Viva talking points:** How `ProtectedRoute` guards private routes, why `localStorage` persists demo sessions across refreshes alongside JSON Server, how `useJsonCollection` handles loading/error/retry/abort cleanly, and how `React.lazy()` + `<Suspense>` splits route bundles.
 
-#### Session-by-Session Execution Flow
+---
 
-| Session | Owner | Exact Tasks & Rubric Target | Suggested Commit / PR Flow |
-| --- | --- | --- | --- |
-| **Session 1** | **Member 2 — Khwaish** | • Seed `notifications` in `frontend/db.json` and connect `Navbar.jsx` / `NotificationDropdown.jsx` to `/notifications` (`GET`, `PATCH` mark-as-read, `DELETE` dismiss) *(Rubric 2.3)*<br>• Add Jest + RTL tests for `Devices`, `Interactions`, and `Notifications` (min 2 tests each = 6+ tests, including API failure/retry checks) *(Rubric 2.4)* | Branch `feature/notifications-and-tests` → `npm test` & `npm run build` → PR/merge to `main` |
-| **Session 2** | **Member 3 — Lovish** | • Add `React.lazy()` + `<Suspense>` route code-splitting in `frontend/src/router.jsx` to reduce initial bundle size *(Rubric 2.4: lazy loading & code splitting)*<br>• Support `import.meta.env.VITE_API_URL \|\| "http://localhost:3001"` in `frontend/src/services/api.js` for deployment readiness *(Rubric 2.4: deployment)*<br>• Add Jest + RTL tests for `Login`, `ProtectedRoute`, `ServiceRequests`, `Warranty`, `FollowUps`, and `Settings` (min 2 tests each = 12+ tests) *(Rubric 2.4)* | Pull `main` → branch `feature/member3-tests-and-optimization` → `npm test`, `npm run lint`, `npm run build` → PR/merge to `main` |
-| **Session 3** | **Member 1 — Aarzoo (Lead) + All Members** | • Ensure `customers` in `frontend/db.json` has seeded demo records so live demo & `npm run server` start with rich data *(Rubric 1: smooth demo)*<br>• Clean the 2 remaining `react-hooks/set-state-in-effect` warnings in `Customers.jsx` and `Profile.jsx` *(Rubric 2.4: code quality)*<br>• Run complete verification (`npm test`, `npm run lint -- --max-warnings=0`, `npm run build`) across all 11 modules (22+ minimum tests)<br>• Deploy frontend build (e.g., Vercel/Netlify) and verify end-to-end demo + individual viva prep *(Rubric 2.4 & 2.5)* | Pull `main` → branch `feature/final-integration-polish` → full verify → merge to `main` → deploy & viva ready |
+## Phase 3 Progress & Remaining Checklist
 
-#### Quick Member Checklist Before Final Viva
+### Completed
 
-- **Aarzoo (Member 1):** Customers CRUD + Profile APIs, Jest setup & test suite run, final integration & clean `eslint` warnings.
-- **Khwaish (Member 2):** `db.json` + `api.js` + `Devices`, `Interactions`, `Notifications` APIs & their Jest tests.
-- **Lovish (Member 3):** `Login` + `AuthContext` + `ProtectedRoute`, `ServiceRequests`, `Warranty`, `FollowUps`, `Settings`, `React.lazy()` optimization & Member 3 Jest tests.
-- **All Members:** Be ready to explain every line of your own assigned modules in individual viva without relying on notes.
+- **Member 1 (Aarzoo):** Jest/RTL setup, `Customers` & `Profile` JSON Server integrations, and 28 passing tests (`Customers.test.jsx`, `Profile.test.jsx`).
+- **Member 2 (Khwaish):** JSON Server setup, `api.js`, and `Devices`, `Interactions` & `Notifications` (with deep links) JSON Server integrations (`a94136b`).
+- **Member 3 (Lovish):** Auth (`Login`, `AuthContext`, `ProtectedRoute`, Sign Out), `ServiceRequests`, `Warranty`, `FollowUps`, `Settings` preserved, `useJsonCollection` + `ApiErrorBanner`, `React.lazy()` code splitting, `VITE_API_URL`, Axios helper, unified `README.md`, and 15 Jest tests across 6 test files.
+
+### Remaining Before Final Evaluation
+
+| Owner | Remaining Tasks |
+| --- | --- |
+| **Member 2 — Khwaish** | • Add Jest + RTL tests for `Devices`, `Interactions`, and `Notifications` (minimum 2 tests each = 6+ tests, including API error/retry checks) |
+| **Member 1 — Aarzoo + All** | • Seed sample `customers` records in `frontend/db.json` so live demo starts with populated customer data<br>• Clean the 2 remaining `react-hooks/set-state-in-effect` warnings in `Customers.jsx` and `Profile.jsx`<br>• Run complete final checks (`npm test`, `npm run lint -- --max-warnings=0`, `npm run build`), deploy frontend build (`VITE_API_URL`), and finalize viva walkthrough |
