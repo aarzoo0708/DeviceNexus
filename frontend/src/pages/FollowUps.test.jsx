@@ -1,9 +1,17 @@
 import { jest } from "@jest/globals";
 import { MemoryRouter } from "react-router";
-import { render, screen } from "@testing-library/react";
+import { useEffect, useRef } from "react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { DataProvider } from "../contexts/DataContext";
-import { initialFollowUps } from "../data/initialData";
+import { DataProvider, useAppData } from "../contexts/DataContext";
+import {
+  initialCustomers,
+  initialDevices,
+  initialFollowUps,
+  initialInteractions,
+  initialServiceRequests,
+  initialWarranties,
+} from "../data/initialData";
 
 jest.unstable_mockModule("../services/api", () => ({
   get: jest.fn(),
@@ -14,9 +22,30 @@ jest.unstable_mockModule("../services/api", () => ({
 const { get, post, patch } = await import("../services/api");
 const { default: FollowUps } = await import("./FollowUps");
 
-function renderFollowUps() {
+const apiData = {
+  "/customers": initialCustomers,
+  "/devices": initialDevices,
+  "/followUps": initialFollowUps,
+  "/interactions": initialInteractions,
+  "/serviceRequests": initialServiceRequests,
+  "/warranties": initialWarranties,
+};
+
+function CustomerContextProbe({ customers }) {
+  const { customers: contextCustomers, actions } = useAppData();
+  const initialized = useRef(false);
+  useEffect(() => {
+    if (initialized.current) return;
+    initialized.current = true;
+    actions.loadCustomers(customers);
+  }, [actions, customers]);
+  return <span data-testid="context-customers">{contextCustomers.map((customer) => customer.name).join(", ")}</span>;
+}
+
+function renderFollowUps(customers = initialCustomers) {
   return render(
     <DataProvider>
+      <CustomerContextProbe customers={customers} />
       <MemoryRouter>
         <FollowUps />
       </MemoryRouter>
@@ -30,7 +59,8 @@ describe("FollowUps page", () => {
     get.mockReset();
     post.mockReset();
     patch.mockReset();
-    get.mockResolvedValue(initialFollowUps);
+    get.mockImplementation(async (endpoint) => apiData[endpoint] || []);
+    post.mockImplementation(async (_endpoint, item) => item);
   });
 
   test("renders follow-up list from JSON Server", async () => {
@@ -64,5 +94,74 @@ describe("FollowUps page", () => {
       "/followUps/FLP-201",
       expect.objectContaining({ status: "Upcoming" })
     );
+  });
+
+  test("filters service requests and interactions by the selected customer", async () => {
+    const user = userEvent.setup();
+    renderFollowUps();
+
+    await screen.findByText("FLP-201");
+    await user.click(screen.getByRole("button", { name: "Schedule Follow-up" }));
+    const dialog = screen.getByRole("dialog");
+    const selects = within(dialog).getAllByRole("combobox");
+
+    await user.selectOptions(selects[0], "CUST-002");
+    let relatedOptions = within(selects[2]).getAllByRole("option").map((option) => option.value);
+    expect(relatedOptions).toContain("REQ-1023");
+    expect(relatedOptions).not.toContain("REQ-1024");
+
+    await user.selectOptions(selects[1], "Interaction");
+    const interactionSelect = within(dialog).getAllByRole("combobox")[2];
+    relatedOptions = within(interactionSelect).getAllByRole("option").map((option) => option.value);
+    expect(relatedOptions).toContain("INT-1002");
+    expect(relatedOptions).toContain("INT-1006");
+    expect(relatedOptions).not.toContain("INT-1001");
+  });
+
+  test("shows no unrelated records when the selected customer has none", async () => {
+    const user = userEvent.setup();
+    const isolatedCustomer = {
+      id: "CUST-999",
+      name: "Isolated Customer",
+      email: "isolated@example.com",
+      phone: "9876500000",
+    };
+    renderFollowUps([isolatedCustomer]);
+
+    await screen.findByText("FLP-201");
+    await user.click(screen.getByRole("button", { name: "Schedule Follow-up" }));
+    const dialog = screen.getByRole("dialog");
+    const selects = within(dialog).getAllByRole("combobox");
+    expect(within(dialog).getByRole("status")).toHaveTextContent("No related records available");
+    expect(within(selects[2]).queryByRole("option", { name: /REQ-/ })).not.toBeInTheDocument();
+
+    await user.selectOptions(selects[1], "Interaction");
+    expect(within(dialog).getByRole("status")).toHaveTextContent("No related records available");
+    const interactionSelect = within(dialog).getAllByRole("combobox")[2];
+    expect(within(interactionSelect).queryByRole("option", { name: /INT-/ })).not.toBeInTheDocument();
+  });
+
+  test("submits a follow-up with the selected customer's ID", async () => {
+    const user = userEvent.setup();
+    renderFollowUps();
+
+    await screen.findByText("FLP-201");
+    await user.click(screen.getByRole("button", { name: "Schedule Follow-up" }));
+    const dialog = screen.getByRole("dialog");
+    const selects = within(dialog).getAllByRole("combobox");
+    await user.selectOptions(selects[0], "CUST-002");
+    await user.type(
+      within(dialog).getByPlaceholderText("e.g. Discuss battery replacement quote, Warranty renewal callback..."),
+      "Call about repair"
+    );
+    await user.type(
+      within(dialog).getByPlaceholderText("What needs to be discussed or confirmed during this follow-up?"),
+      "Discuss the service request update."
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Schedule Follow-up" }));
+
+    expect(post).toHaveBeenCalledWith("/followUps", expect.objectContaining({
+      customerId: "CUST-002",
+    }));
   });
 });

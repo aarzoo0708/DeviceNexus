@@ -52,7 +52,7 @@ function ScheduleFollowUpModal({ onClose, onSubmit }) {
     const { name, value } = e.target;
     setFormData((prev) => {
       const next = { ...prev, [name]: value };
-      if (name === "customerId") {
+      if (name === "customerId" || name === "relatedType") {
         next.relatedId = "";
       }
       return next;
@@ -90,10 +90,10 @@ function ScheduleFollowUpModal({ onClose, onSubmit }) {
     let relatedTitle = "";
 
     if (formData.relatedType === "Service Request" && formData.relatedId) {
-      const req = allServiceRequests.find((r) => r.id === formData.relatedId);
+      const req = customerRequests.find((r) => r.id === formData.relatedId);
       relatedTitle = req ? `${req.deviceName} - ${req.issue}` : formData.relatedId;
     } else if (formData.relatedType === "Interaction" && formData.relatedId) {
-      const interaction = allInteractions.find((i) => i.id === formData.relatedId);
+      const interaction = customerInteractions.find((i) => i.id === formData.relatedId);
       relatedTitle = interaction ? interaction.subject : formData.relatedId;
     } else if (formData.relatedType === "General") {
       relatedTitle = "General customer reminder";
@@ -210,20 +210,17 @@ function ScheduleFollowUpModal({ onClose, onSubmit }) {
                   onChange={handleChange}
                 >
                   <option value="">-- Choose relevant service request --</option>
-                  {customerRequests.length > 0 ? (
-                    customerRequests.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.id}: {r.deviceName} - {r.issue} ({r.status})
-                      </option>
-                    ))
-                  ) : (
-                    allServiceRequests.map((r) => (
-                      <option key={r.id} value={r.id}>
-                        {r.id} ({r.customerName}): {r.deviceName} - {r.issue}
-                      </option>
-                    ))
-                  )}
+                  {customerRequests.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.id}: {r.deviceName} - {r.issue} ({r.status})
+                    </option>
+                  ))}
                 </select>
+                {customerRequests.length === 0 && (
+                  <p role="status" className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    No related records available
+                  </p>
+                )}
               </div>
             )}
 
@@ -239,20 +236,17 @@ function ScheduleFollowUpModal({ onClose, onSubmit }) {
                   onChange={handleChange}
                 >
                   <option value="">-- Choose logged interaction --</option>
-                  {customerInteractions.length > 0 ? (
-                    customerInteractions.map((i) => (
-                      <option key={i.id} value={i.id}>
-                        {i.id}: {i.subject} ({i.channel} · {i.date})
-                      </option>
-                    ))
-                  ) : (
-                    allInteractions.map((i) => (
-                      <option key={i.id} value={i.id}>
-                        {i.id} ({i.customerName}): {i.subject}
-                      </option>
-                    ))
-                  )}
+                  {customerInteractions.map((i) => (
+                    <option key={i.id} value={i.id}>
+                      {i.id}: {i.subject} ({i.channel} · {i.date})
+                    </option>
+                  ))}
                 </select>
+                {customerInteractions.length === 0 && (
+                  <p role="status" className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                    No related records available
+                  </p>
+                )}
               </div>
             )}
 
