@@ -1,6 +1,6 @@
 import { validateName, validateEmail, validatePhone, validateText } from "../utils/validation";
 import { useEffect, useState } from "react";
-import { get, put } from "../services/api";
+import { get, patch } from "../services/api";
 import {
   FiEdit2,
   FiCheck,
@@ -25,7 +25,7 @@ function safeProfileData(profile, fallbackRole) {
 }
 
 function Profile() {
-  const { user, login } = useAuth();
+  const { user, updateProfile } = useAuth();
   const [isEditing, setIsEditing] = useState(false);
   const [fetchedProfile, setFetchedProfile] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -139,7 +139,6 @@ function Profile() {
     }
 
     const profileUpdate = {
-      id: user.id,
       name: editData.name.trim(),
       email: editData.email.trim(),
       role: editData.role,
@@ -149,7 +148,7 @@ function Profile() {
 
     setApiError("");
     try {
-      const savedUser = await put(`/users/${encodeURIComponent(user.id)}`, profileUpdate);
+      const savedUser = await patch(`/users/${encodeURIComponent(user.id)}`, profileUpdate);
       if (!savedUser || savedUser.id === undefined || savedUser.id === null) {
         throw new Error("The server did not return the updated profile.");
       }
@@ -157,7 +156,7 @@ function Profile() {
       const safeSavedUser = safeProfileData(savedUser, profileUpdate.role);
       setFetchedProfile(safeSavedUser);
       setExtraProfile({ phone: safeSavedUser.phone, department: safeSavedUser.department });
-      login(savedUser);
+      updateProfile(safeSavedUser);
       setIsEditing(false);
       setSuccessMsg("Profile updated successfully.");
       setTimeout(() => setSuccessMsg(""), 3500);
