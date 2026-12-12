@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState } from "react";
+import { get } from "../services/api";
 import {
   initialCustomers,
   initialDevices,
@@ -17,6 +18,15 @@ const collections = {
   warranties: ["devicenexus_warranties", initialWarranties],
   interactions: ["devicenexus_interactions", initialInteractions],
   followUps: ["devicenexus_followups", initialFollowUps],
+};
+
+const collectionEndpoints = {
+  customers: "/customers",
+  devices: "/devices",
+  serviceRequests: "/serviceRequests",
+  warranties: "/warranties",
+  interactions: "/interactions",
+  followUps: "/followUps",
 };
 
 function loadCollection(key, seed) {
@@ -38,6 +48,29 @@ export function DataProvider({ children }) {
     Object.entries(collections).map(([name, [key, seed]]) => [name, loadCollection(key, seed)])
   ));
   const [customersLoaded, setCustomersLoaded] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const initialData = data;
+
+    Object.entries(collectionEndpoints).forEach(async ([name, endpoint]) => {
+      try {
+        const items = await get(endpoint, { signal: controller.signal });
+        if (controller.signal.aborted || !Array.isArray(items)) return;
+
+        setData((current) => current[name] === initialData[name]
+          ? { ...current, [name]: items }
+          : current);
+        if (name === "customers") setCustomersLoaded(true);
+      } catch (err) {
+        if (!controller.signal.aborted) {
+          console.error(`Failed to load ${name} from the server:`, err);
+        }
+      }
+    });
+
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     try {
