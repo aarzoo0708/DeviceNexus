@@ -164,4 +164,30 @@ describe("FollowUps page", () => {
       customerId: "CUST-002",
     }));
   });
+
+  test("keeps follow-up form values and prevents duplicate POST after failure", async () => {
+    const user = userEvent.setup();
+    let rejectPost;
+    post.mockImplementationOnce(() => new Promise((_resolve, reject) => { rejectPost = reject; }));
+    renderFollowUps();
+
+    await screen.findByText("FLP-201");
+    await user.click(screen.getByRole("button", { name: "Schedule Follow-up" }));
+    const dialog = screen.getByRole("dialog");
+    const subject = within(dialog).getByPlaceholderText("e.g. Discuss battery replacement quote, Warranty renewal callback...");
+    const notes = within(dialog).getByPlaceholderText("What needs to be discussed or confirmed during this follow-up?");
+    await user.type(subject, "Preserve this callback");
+    await user.type(notes, "Keep these follow-up notes.");
+    await user.click(within(dialog).getByRole("button", { name: "Schedule Follow-up" }));
+
+    const pendingButton = within(dialog).getByRole("button", { name: "Scheduling..." });
+    expect(pendingButton).toBeDisabled();
+    await user.click(pendingButton);
+    expect(post).toHaveBeenCalledTimes(1);
+
+    rejectPost(new Error("Follow-up save failed"));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Follow-up save failed");
+    expect(within(dialog).getByDisplayValue("Preserve this callback")).toBeInTheDocument();
+    expect(within(dialog).getByDisplayValue("Keep these follow-up notes.")).toBeInTheDocument();
+  });
 });

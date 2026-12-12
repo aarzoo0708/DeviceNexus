@@ -19,6 +19,7 @@ import {
 import { post, patch } from "../services/api";
 import { useJsonCollection } from "../hooks/useJsonCollection";
 import { formatDateTimeStamp } from "../utils/dateFormat";
+import { getNextAvailableId } from "../utils/idGenerator";
 import PageHeader from "../components/common/PageHeader/PageHeader";
 import Button from "../components/common/Button/Button";
 import Card from "../components/common/Card/Card";
@@ -59,6 +60,8 @@ function FollowUps() {
   const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(
     () => Boolean(location.state?.openScheduleModal)
   );
+  const [isCreatingFollowUp, setIsCreatingFollowUp] = useState(false);
+  const [createFollowUpError, setCreateFollowUpError] = useState("");
   const [reschedulingItem, setReschedulingItem] = useState(null);
   const [selectedItemId, setSelectedItemId] = useState(() => searchParams.get("followUp"));
 
@@ -113,16 +116,28 @@ function FollowUps() {
   });
 
   const handleCreate = async (newFollowUp) => {
+    if (isCreatingFollowUp) return;
+    setIsCreatingFollowUp(true);
+    setCreateFollowUpError("");
     try {
-      const created = await post("/followUps", newFollowUp);
+      const created = await post("/followUps", {
+        ...newFollowUp,
+        id: getNextAvailableId("FLP-", [...followUps, ...data.followUps]),
+      });
       setFollowUps((prev) => [created, ...prev]);
       data.actions.addFollowUp(created);
       setIsScheduleModalOpen(false);
       setErrorMsg("");
     } catch (err) {
-      setIsScheduleModalOpen(false);
-      setErrorMsg(err.message || "Failed to schedule follow-up.");
+      setCreateFollowUpError(err.message || "Failed to schedule follow-up.");
+    } finally {
+      setIsCreatingFollowUp(false);
     }
+  };
+
+  const openScheduleModal = () => {
+    setCreateFollowUpError("");
+    setIsScheduleModalOpen(true);
   };
 
   const handleComplete = async (id, completionNotes = "") => {
@@ -331,7 +346,7 @@ function FollowUps() {
         title="Customer Follow-ups"
         description="Schedule, track, and manage customer callbacks, reminder alerts, and quote follow-ups."
         action={
-          <Button onClick={() => setIsScheduleModalOpen(true)}>
+          <Button onClick={openScheduleModal}>
             <span className="inline-flex items-center gap-1.5">
               <FiPlus size={16} /> Schedule Follow-up
             </span>
@@ -635,7 +650,7 @@ function FollowUps() {
             </Button>
             <Button
               variant="primary"
-              onClick={() => setIsScheduleModalOpen(true)}
+              onClick={openScheduleModal}
             >
               <span className="inline-flex items-center gap-1.5">
                 <FiPlus size={16} /> Schedule Follow-up
@@ -648,8 +663,10 @@ function FollowUps() {
       {/* Schedule Modal */}
       {isScheduleModalOpen && (
         <ScheduleFollowUpModal
-          onClose={() => setIsScheduleModalOpen(false)}
+          onClose={() => { setCreateFollowUpError(""); setIsScheduleModalOpen(false); }}
           onSubmit={handleCreate}
+          isSubmitting={isCreatingFollowUp}
+          submitError={createFollowUpError}
         />
       )}
 

@@ -2,8 +2,8 @@ import { MemoryRouter } from "react-router";
 import { jest } from "@jest/globals";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { DataProvider } from "../contexts/DataContext";
-import { initialDevices } from "../data/initialData";
+import { DataProvider, useAppData } from "../contexts/DataContext";
+import { initialCustomers, initialDevices, initialServiceRequests, initialWarranties, initialInteractions, initialFollowUps } from "../data/initialData";
 
 jest.unstable_mockModule("../services/api", () => ({
   get: jest.fn(),
@@ -13,13 +13,21 @@ jest.unstable_mockModule("../services/api", () => ({
   del: jest.fn(),
 }));
 
-const { get, post } = await import("../services/api");
+const { get, post, patch } = await import("../services/api");
 const { default: Devices } = await import("./Devices");
+const apiData = { "/customers": initialCustomers, "/devices": initialDevices, "/serviceRequests": initialServiceRequests, "/warranties": initialWarranties, "/interactions": initialInteractions, "/followUps": initialFollowUps };
+
+function DeviceContextProbe() {
+  const { devices } = useAppData();
+  const device = devices.find((entry) => entry.id === "DEV-1004");
+  return <output data-testid="archived-device-context">{JSON.stringify(device)}</output>;
+}
 
 function renderDevices() {
   return render(
     <DataProvider>
       <MemoryRouter>
+        <DeviceContextProbe />
         <Devices />
       </MemoryRouter>
     </DataProvider>
@@ -31,7 +39,8 @@ describe("Devices page", () => {
     localStorage.clear();
     get.mockReset();
     post.mockReset();
-    get.mockResolvedValue(initialDevices);
+    patch.mockReset();
+    get.mockImplementation(async (endpoint) => apiData[endpoint] || []);
     post.mockImplementation(async (_endpoint, device) => device);
   });
 
@@ -80,4 +89,35 @@ describe("Devices page", () => {
       })
     );
   }, 15000);
+
+  test("archives a device without removing its historical relationships", async () => {
+    const user = userEvent.setup();
+    window.confirm = jest.fn(() => true);
+    const device = initialDevices.find((entry) => entry.id === "DEV-1004");
+    patch.mockImplementationOnce(async (_endpoint, fields) => ({ ...device, ...fields }));
+    renderDevices();
+
+    const row = (await screen.findByText('iPad Pro 12.9"')).closest("tr");
+    await user.click(within(row).getByTitle("Delete or Retire Device"));
+
+    expect(window.confirm).toHaveBeenCalledWith(expect.stringMatching(/archive.*not be permanently deleted/i));
+    expect(patch).toHaveBeenCalledWith("/devices/DEV-1004", expect.objectContaining({ archivedAt: expect.any(String) }));
+    expect(await screen.findByText('iPad Pro 12.9"')).toBeInTheDocument();
+    const savedDevice = JSON.parse(screen.getByTestId("archived-device-context").textContent);
+    expect(savedDevice.archivedAt).toBeTruthy();
+    expect(savedDevice.customerId).toBe(device.customerId);
+  });
+
+  test("leaves device state unchanged when archive PATCH fails", async () => {
+    const user = userEvent.setup();
+    window.confirm = jest.fn(() => true);
+    patch.mockRejectedValueOnce(new Error("Archive failed"));
+    renderDevices();
+    const row = (await screen.findByText('iPad Pro 12.9"')).closest("tr");
+    await user.click(within(row).getByTitle("Delete or Retire Device"));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Archive failed");
+    expect(screen.getByText('iPad Pro 12.9"')).toBeInTheDocument();
+    expect(JSON.parse(screen.getByTestId("archived-device-context").textContent)).toEqual(expect.objectContaining({ customerId: "CUST-002" }));
+  });
 });

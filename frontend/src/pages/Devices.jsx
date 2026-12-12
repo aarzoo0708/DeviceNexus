@@ -2,7 +2,7 @@ import { useAppData } from "../contexts/DataContext";
 import { useState, useEffect } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { FiPlus, FiEye, FiEdit2, FiTrash2, FiAlertCircle } from "react-icons/fi";
-import { get, post, put, patch, del } from "../services/api";
+import { get, post, put, patch } from "../services/api";
 import PageHeader from "../components/common/PageHeader/PageHeader";
 import Button from "../components/common/Button/Button";
 import Card from "../components/common/Card/Card";
@@ -180,9 +180,13 @@ function Devices() {
   // Edit Device Handler
   const handleEditDeviceSubmit = async (updatedDeviceData) => {
     try {
+      const currentDevice = devices.find((entry) => String(entry.id) === String(updatedDeviceData.id));
+      const payload = currentDevice?.archivedAt
+        ? { ...updatedDeviceData, archivedAt: currentDevice.archivedAt }
+        : updatedDeviceData;
       const savedDevice = await put(
         `/devices/${encodeURIComponent(updatedDeviceData.id)}`,
-        updatedDeviceData
+        payload
       );
       setDevices((prev) =>
         prev.map((entry) => (entry.id === savedDevice.id ? savedDevice : entry))
@@ -206,7 +210,7 @@ function Devices() {
     if (hasActiveRequests) {
       if (
         window.confirm(
-          `Device ${device.id} has active service requests pending resolution. Mark device as 'Retired' instead of permanently deleting?`
+          `Device ${device.id} has active service requests pending resolution. Mark device as 'Retired' instead of archiving?`
         )
       ) {
         try {
@@ -227,15 +231,18 @@ function Devices() {
         }
       }
     } else {
-      if (window.confirm(`Are you sure you want to remove device ${device.id}?`)) {
+      if (window.confirm(`Archive device ${device.id}? This preserves the device and all related history; it will not be permanently deleted.`)) {
         try {
-          await del(`/devices/${encodeURIComponent(device.id)}`);
-          setDevices((prev) => prev.filter((entry) => entry.id !== device.id));
-          data.actions.deleteDevice(device.id);
+          const archivedDevice = await patch(`/devices/${encodeURIComponent(device.id)}`, { archivedAt: new Date().toISOString() });
+          if (!archivedDevice || String(archivedDevice.id) !== String(device.id)) {
+            throw new Error("The server did not return the archived device.");
+          }
+          setDevices((prev) => prev.map((entry) => String(entry.id) === String(device.id) ? { ...entry, ...archivedDevice } : entry));
+          data.actions.archiveDevice(archivedDevice);
           setErrorMsg("");
-          showNotification(`Device ${device.id} deleted successfully.`);
+          showNotification(`Device ${device.id} archived successfully.`);
         } catch (err) {
-          setErrorMsg(err.message || `Failed to delete device ${device.id}.`);
+          setErrorMsg(err.message || `Failed to archive device ${device.id}.`);
         }
       }
     }
@@ -256,7 +263,12 @@ function Devices() {
   const tableData = filteredDevices.map((device) => ({
     id: device.id,
     idDisplay: <span className="font-mono font-bold text-blue-600 dark:text-blue-400">{device.id}</span>,
-    name: <strong className="text-slate-900 dark:text-white">{device.name}</strong>,
+    name: (
+      <div className="flex flex-col items-start gap-1">
+        <strong className="text-slate-900 dark:text-white">{device.name}</strong>
+        {device.archivedAt && <Badge variant="default">Archived</Badge>}
+      </div>
+    ),
     model: <span className="text-xs text-slate-500 dark:text-slate-400">{device.model}</span>,
     customer: (
       <span
@@ -296,14 +308,14 @@ function Devices() {
         >
           <FiEdit2 size={13} /> Edit
         </button>
-        <button
+        {!device.archivedAt && <button
           type="button"
           className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-rose-200 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 text-rose-600 dark:text-rose-400 transition-colors cursor-pointer"
           title="Delete or Retire Device"
           onClick={() => handleDeleteOrRetire(device)}
         >
           <FiTrash2 size={13} /> Remove
-        </button>
+        </button>}
       </div>
     ),
   }));

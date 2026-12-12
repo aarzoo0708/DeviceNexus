@@ -40,7 +40,12 @@ export const getCustomerTableData = (filteredCustomers, navigate, allDevices = [
       devices: (
         <span className="font-semibold text-slate-900 dark:text-white text-sm">{linkedDeviceCount}</span>
       ),
-      status: <Badge variant={badgeVariant}>{customer.status}</Badge>,
+      status: (
+        <div className="flex flex-wrap gap-1.5">
+          <Badge variant={badgeVariant}>{customer.status}</Badge>
+          {customer.archivedAt && <Badge variant="default">Archived</Badge>}
+        </div>
+      ),
       joined: <span className="text-sm text-slate-700 dark:text-slate-300">{customer.joinedDate}</span>,
       actions: (
         <button

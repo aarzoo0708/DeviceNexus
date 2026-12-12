@@ -13,9 +13,10 @@ const CHANNELS = [
 
 const PRIORITIES = ["Low", "Medium", "High", "Critical"];
 
-function ScheduleFollowUpModal({ onClose, onSubmit }) {
+function ScheduleFollowUpModal({ onClose, onSubmit, isSubmitting = false, submitError = "" }) {
   const data = useAppData();
   const customers = data.customers;
+  const activeCustomers = customers.filter((customer) => !customer.archivedAt);
   const allServiceRequests = data.serviceRequests;
   const allInteractions = data.interactions;
 
@@ -25,7 +26,7 @@ function ScheduleFollowUpModal({ onClose, onSubmit }) {
   const defaultDateStr = tomorrow.toISOString().split("T")[0];
 
   const [formData, setFormData] = useState({
-    customerId: customers[0]?.id || "",
+    customerId: activeCustomers[0]?.id || "",
     relatedType: "Service Request",
     relatedId: "",
     subject: "",
@@ -100,7 +101,6 @@ function ScheduleFollowUpModal({ onClose, onSubmit }) {
     }
 
     const newFollowUp = {
-      id: `FLP-${Math.floor(200 + Math.random() * 800)}`,
       customerId: formData.customerId,
       customerName: selectedCustomer?.name || "Customer",
       customerPhone: selectedCustomer?.phone || "9999999999",
@@ -129,7 +129,7 @@ function ScheduleFollowUpModal({ onClose, onSubmit }) {
       role="dialog"
       aria-modal="true"
       className="modal-backdrop"
-      onClick={onClose}
+      onClick={isSubmitting ? undefined : onClose}
     >
       <div
         className="w-full max-w-xl max-h-[90dvh] bg-white dark:bg-[#1e293b] rounded-2xl shadow-2xl border border-slate-200 dark:border-[#334155] flex flex-col overflow-hidden"
@@ -147,7 +147,7 @@ function ScheduleFollowUpModal({ onClose, onSubmit }) {
           <button
             type="button"
             className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1.5 rounded-lg transition-colors cursor-pointer"
-            onClick={onClose}
+            onClick={isSubmitting ? undefined : onClose}
             aria-label="Close"
           >
             <FiX size={18} />
@@ -156,6 +156,7 @@ function ScheduleFollowUpModal({ onClose, onSubmit }) {
 
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <div className="p-6 min-h-0 overflow-y-auto space-y-5">
+            {submitError && <p role="alert" className="text-sm text-rose-600 dark:text-rose-400">{submitError}</p>}
             {/* Customer & Related Module */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
@@ -169,7 +170,7 @@ function ScheduleFollowUpModal({ onClose, onSubmit }) {
                   onChange={handleChange}
                   required
                 >
-                  {customers.map((c) => (
+                  {activeCustomers.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name} ({c.id}) · {c.phone}
                     </option>
@@ -392,11 +393,11 @@ function ScheduleFollowUpModal({ onClose, onSubmit }) {
           </div>
 
           <div className="shrink-0 px-6 py-4 bg-slate-50 dark:bg-[#111827] border-t border-slate-100 dark:border-[#334155] flex flex-wrap items-center justify-end gap-3">
-            <Button variant="secondary" type="button" onClick={onClose}>
+            <Button variant="secondary" type="button" onClick={onClose} disabled={isSubmitting}>
               Cancel
             </Button>
-            <Button variant="primary" type="submit">
-              Schedule Follow-up
+            <Button variant="primary" type="submit" disabled={isSubmitting}>
+              {isSubmitting ? "Scheduling..." : "Schedule Follow-up"}
             </Button>
           </div>
         </form>

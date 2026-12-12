@@ -45,7 +45,58 @@
       "department": "Service Operations"
     }
   ],
-  "customers": [],
+  "customers": [
+    {
+      "id": "CUST-001",
+      "name": "Rahul Sharma",
+      "email": "rahul@example.com",
+      "phone": "9876543210",
+      "address": "42 MG Road, Bangalore",
+      "customerType": "Individual",
+      "status": "Active",
+      "joinedDate": "12 Aug 2026"
+    },
+    {
+      "id": "CUST-002",
+      "name": "Priya Kapoor",
+      "email": "priya@example.com",
+      "phone": "9812345678",
+      "address": "15 Park Street, Kolkata",
+      "customerType": "Individual",
+      "status": "Active",
+      "joinedDate": "10 Aug 2026"
+    },
+    {
+      "id": "CUST-003",
+      "name": "Amit Patel",
+      "email": "amit@example.com",
+      "phone": "9823456789",
+      "address": "88 Ring Road, Ahmedabad",
+      "customerType": "Business",
+      "status": "Pending",
+      "joinedDate": "14 Aug 2026"
+    },
+    {
+      "id": "CUST-004",
+      "name": "Sneha Desai",
+      "email": "sneha@example.com",
+      "phone": "9834567890",
+      "address": "7 FC Road, Pune",
+      "customerType": "Individual",
+      "status": "Active",
+      "joinedDate": "05 Aug 2026"
+    },
+    {
+      "id": "CUST-005",
+      "name": "Vikram Singh",
+      "email": "vikram@example.com",
+      "phone": "9845678901",
+      "address": "23 Civil Lines, Jaipur",
+      "customerType": "Business",
+      "status": "Inactive",
+      "joinedDate": "01 Aug 2026"
+    }
+  ],
   "devices": [
     {
       "id": "DEV-1001",
@@ -237,7 +288,7 @@
       "title": "New Service Request",
       "message": "REQ-1023 (Dell XPS 15): Battery draining rapidly within 2 hours — status is 'New'.",
       "time": "17 Aug 2026",
-      "unread": true,
+      "unread": false,
       "type": "request",
       "path": "/service-requests?request=REQ-1023"
     },

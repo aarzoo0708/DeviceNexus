@@ -1,7 +1,7 @@
 import { useAppData } from "../contexts/DataContext";
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router";
-import { del, get, put } from "../services/api";
+import { get, put, patch } from "../services/api";
 import { validateName, validateEmail, validatePhone, validateText } from "../utils/validation";
 import { FiArrowLeft, FiPlusCircle, FiTool } from "react-icons/fi";
 import PageHeader from "../components/common/PageHeader/PageHeader";
@@ -186,15 +186,18 @@ function CustomerDetails() {
   };
 
   const handleDelete = async () => {
-    if (!window.confirm(`Are you sure you want to delete customer ${customer.id}?`)) return;
+    if (!window.confirm(`Archive customer ${customer.id}? This keeps the customer and all related history; it will not be permanently deleted.`)) return;
 
     setDeleteError("");
     try {
-      await del(`/customers/${encodeURIComponent(customer.id)}`);
-      data.actions.deleteCustomer(customer.id);
+      const archivedCustomer = await patch(`/customers/${encodeURIComponent(customer.id)}`, { archivedAt: new Date().toISOString() });
+      if (!archivedCustomer || String(archivedCustomer.id) !== String(customer.id)) {
+        throw new Error("The server did not return the archived customer.");
+      }
+      data.actions.archiveCustomer(archivedCustomer);
       navigate("/customers");
     } catch (err) {
-      setDeleteError(err.message || "Could not delete customer. Please try again.");
+      setDeleteError(err.message || "Could not archive customer. Please try again.");
     }
   };
 
@@ -223,7 +226,7 @@ function CustomerDetails() {
               </span>
             </Button>
             <Button variant="outline" onClick={handleEdit}>Edit Customer</Button>
-            <Button variant="danger" onClick={handleDelete}>Delete Customer</Button>
+            {customer.archivedAt ? <Badge variant="default">Archived</Badge> : <Button variant="danger" onClick={handleDelete}>Archive Customer</Button>}
             <Button
               onClick={() => navigate("/service-requests", { state: { openCreateModal: true } })}
             >

@@ -35,7 +35,7 @@ function Interactions() {
   const data = useAppData();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const customers = data.customers;
+  const customers = data.customers.filter((customer) => !customer.archivedAt);
 
   const [interactions, setInteractions] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -44,6 +44,8 @@ function Interactions() {
   const [searchQuery, setSearchQuery] = useState("");
   const [activeChannel, setActiveChannel] = useState("All");
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState("");
   const [selectedId, setSelectedId] = useState(() => searchParams.get("interaction"));
   const selectedInteraction = interactions.find((item) => item.id === selectedId);
 
@@ -140,6 +142,7 @@ function Interactions() {
 
   const handleFormSubmit = async (e) => {
     e.preventDefault();
+    if (isSubmitting) return;
     const newErrors = {};
     if (!formData.customerId) newErrors.customerId = "Select a customer.";
     const subjectError = validateText(formData.subject, "Subject", 3, 120);
@@ -172,6 +175,8 @@ function Interactions() {
       type: "Support",
     };
 
+    setIsSubmitting(true);
+    setSubmitError("");
     try {
       const createdInteraction = await post("/interactions", newEntry);
       setInteractions((prev) => [createdInteraction, ...prev]);
@@ -187,8 +192,9 @@ function Interactions() {
         staff: "Alex Morgan",
       });
     } catch (err) {
-      setIsModalOpen(false);
-      setErrorMsg(err.message || "Failed to log interaction.");
+      setSubmitError(err.message || "Failed to log interaction.");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -198,7 +204,7 @@ function Interactions() {
         title="Customer Interactions"
         description="View communication history, phone calls, messages, and customer interaction logs."
         action={
-          <Button onClick={() => setIsModalOpen(true)}>
+          <Button onClick={() => { setSubmitError(""); setIsModalOpen(true); }}>
             <FiPlus className="inline mr-1" /> Log Interaction
           </Button>
         }
@@ -356,6 +362,8 @@ function Interactions() {
           onChange={handleFormChange}
           onSubmit={handleFormSubmit}
           errors={formErrors}
+          isSubmitting={isSubmitting}
+          submitError={submitError}
         />
       )}
     </div>

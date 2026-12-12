@@ -5,6 +5,7 @@ import { FiPlus, FiShield } from "react-icons/fi";
 import { post, patch } from "../services/api";
 import { useJsonCollection } from "../hooks/useJsonCollection";
 import { formatShortDate } from "../utils/dateFormat";
+import { getNextAvailableId } from "../utils/idGenerator";
 import PageHeader from "../components/common/PageHeader/PageHeader";
 import Button from "../components/common/Button/Button";
 import Card from "../components/common/Card/Card";
@@ -39,6 +40,8 @@ function Warranty() {
   const [activeStatus, setActiveStatus] = useState("All");
   const [selectedWarrantyId, setSelectedWarrantyId] = useState(null);
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
+  const [isRegisteringWarranty, setIsRegisteringWarranty] = useState(false);
+  const [registerWarrantyError, setRegisterWarrantyError] = useState("");
 
   // Derive dynamic status & daysRemaining for every warranty based on actual expiry date
   const processedWarranties = warranties.map((w) => {
@@ -99,15 +102,22 @@ function Warranty() {
 
   // Handler for adding a new warranty via JSON Server
   const handleRegisterWarranty = async (newWarranty) => {
+    if (isRegisteringWarranty) return;
+    setIsRegisteringWarranty(true);
+    setRegisterWarrantyError("");
     try {
-      const created = await post("/warranties", newWarranty);
+      const created = await post("/warranties", {
+        ...newWarranty,
+        id: getNextAvailableId("WAR-", [...warranties, ...data.warranties]),
+      });
       setWarranties((prev) => [created, ...prev]);
       data.actions.addWarranty(created);
       setIsRegisterModalOpen(false);
       setErrorMsg("");
     } catch (err) {
-      setIsRegisterModalOpen(false);
-      setErrorMsg(err.message || "Failed to register warranty policy.");
+      setRegisterWarrantyError(err.message || "Failed to register warranty policy.");
+    } finally {
+      setIsRegisteringWarranty(false);
     }
   };
 
@@ -156,7 +166,7 @@ function Warranty() {
         title="Warranty Management"
         description="Monitor device warranty terms, upcoming expiration alerts, and coverage claims."
         action={
-          <Button onClick={() => setIsRegisterModalOpen(true)}>
+          <Button onClick={() => { setRegisterWarrantyError(""); setIsRegisterModalOpen(true); }}>
             <span className="inline-flex items-center gap-1.5">
               <FiPlus size={16} /> Register Warranty
             </span>
@@ -287,8 +297,10 @@ function Warranty() {
       {/* Register Warranty Modal */}
       {isRegisterModalOpen && (
         <RegisterWarrantyModal
-          onClose={() => setIsRegisterModalOpen(false)}
+          onClose={() => { setRegisterWarrantyError(""); setIsRegisterModalOpen(false); }}
           onSubmit={handleRegisterWarranty}
+          isSubmitting={isRegisteringWarranty}
+          submitError={registerWarrantyError}
         />
       )}
     </div>

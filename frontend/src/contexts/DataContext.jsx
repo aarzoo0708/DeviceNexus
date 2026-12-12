@@ -94,18 +94,15 @@ export function DataProvider({ children }) {
     },
     addCustomer: (item) => update("customers", (list) => [item, ...list]),
     updateCustomer: (item) => update("customers", (list) => list.map((entry) => entry.id === item.id ? { ...entry, ...item } : entry)),
-    deleteCustomer: (id) => update("customers", (list) => list.filter((entry) => String(entry.id) !== String(id))),
+    archiveCustomer: (item) => update("customers", (list) => list.map((entry) => String(entry.id) === String(item.id) ? { ...entry, ...item } : entry)),
     addDevice: (item) => update("devices", (list) => [item, ...list]),
     updateDevice: (item) => update("devices", (list) => list.map((entry) => entry.id === item.id ? { ...entry, ...item } : entry)),
-    deleteDevice: (id) => update("devices", (list) => list.filter((entry) => entry.id !== id)),
+    archiveDevice: (item) => update("devices", (list) => list.map((entry) => String(entry.id) === String(item.id) ? { ...entry, ...item } : entry)),
     retireDevice: (id) => update("devices", (list) => list.map((entry) => entry.id === id ? { ...entry, status: "Retired" } : entry)),
     addServiceRequest: (item) => update("serviceRequests", (list) => [item, ...list]),
-    updateServiceRequestStatus: ({ id, status }) => update("serviceRequests", (list) => list.map((entry) => {
-      if (entry.id !== id) return entry;
-      const now = new Date();
-      const date = `${now.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}, ${now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
-      return { ...entry, status, timeline: [...(entry.timeline || []), { step: status, date, note: `Status updated to '${status}' by staff member` }] };
-    })),
+    updateServiceRequest: (item) => update("serviceRequests", (list) => list.map((entry) =>
+      entry.id === item.id ? { ...entry, ...item } : entry
+    )),
     addWarranty: (item) => update("warranties", (list) => [item, ...list]),
     extendWarranty: ({ id, additionalYears = 1 }) => update("warranties", (list) => list.map((entry) => {
       if (entry.id !== id) return entry;

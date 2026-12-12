@@ -5,7 +5,7 @@ import Button from "../common/Button/Button";
 
 function AddDeviceModal({ onClose, onSubmit }) {
   const data = useAppData();
-  const customers = data.customers;
+  const customers = data.customers.filter((customer) => !customer.archivedAt);
 
   const [newDevice, setNewDevice] = useState({
     name: "",

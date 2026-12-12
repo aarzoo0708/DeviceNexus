@@ -8,13 +8,15 @@ function LogInteractionModal({
   onClose,
   onChange,
   onSubmit,
+  isSubmitting = false,
+  submitError = "",
 }) {
   return (
     <div
       role="dialog"
       aria-modal="true"
       className="modal-backdrop"
-      onClick={onClose}
+      onClick={isSubmitting ? undefined : onClose}
     >
       <div
         className="w-full max-w-xl max-h-[90dvh] bg-white dark:bg-[#1e293b] rounded-2xl shadow-2xl border border-slate-200 dark:border-[#334155] flex flex-col overflow-hidden"
@@ -32,7 +34,7 @@ function LogInteractionModal({
           <button
             type="button"
             className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1.5 rounded-lg transition-colors cursor-pointer"
-            onClick={onClose}
+            onClick={isSubmitting ? undefined : onClose}
             aria-label="Close"
           >
             <FiX size={18} />
@@ -41,6 +43,7 @@ function LogInteractionModal({
 
         <form onSubmit={onSubmit} className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <div className="p-6 min-h-0 overflow-y-auto space-y-5">
+            {submitError && <p role="alert" className="text-sm text-rose-600 dark:text-rose-400">{submitError}</p>}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div className="flex flex-col gap-1.5">
                 <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">Customer *</label>
@@ -53,7 +56,7 @@ function LogInteractionModal({
                   onChange={onChange}
                   required
                 >
-                  {customers.map((c) => (
+                  {customers.filter((customer) => !customer.archivedAt).map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name} ({c.id})
                     </option>
@@ -136,11 +139,11 @@ function LogInteractionModal({
           </div>
 
           <div className="shrink-0 px-6 py-4 bg-slate-50 dark:bg-[#111827] border-t border-slate-100 dark:border-[#334155] flex flex-wrap items-center justify-end gap-3">
-            <Button variant="secondary" type="button" onClick={onClose}>
+            <Button variant="secondary" type="button" onClick={onClose} disabled={isSubmitting}>
               Cancel
             </Button>
-            <Button variant="primary" type="submit">
-              Save Log
+            <Button variant="primary" type="submit" disabled={isSubmitting}>
+              {isSubmitting ? "Saving..." : "Save Log"}
             </Button>
           </div>
         </form>

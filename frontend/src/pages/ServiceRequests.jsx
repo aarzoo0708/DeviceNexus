@@ -5,6 +5,7 @@ import { FiPlus, FiInbox } from "react-icons/fi";
 import { post, patch } from "../services/api";
 import { useJsonCollection } from "../hooks/useJsonCollection";
 import { formatDateTimeStamp } from "../utils/dateFormat";
+import { getNextAvailableId } from "../utils/idGenerator";
 import PageHeader from "../components/common/PageHeader/PageHeader";
 import Button from "../components/common/Button/Button";
 import Card from "../components/common/Card/Card";
@@ -46,6 +47,8 @@ function ServiceRequests() {
     setSearchParams(status === "All" ? {} : { status });
   };
   const [selectedRequestId, setSelectedRequestId] = useState(null);
+  const [isCreatingRequest, setIsCreatingRequest] = useState(false);
+  const [createRequestError, setCreateRequestError] = useState("");
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(
     () => Boolean(location.state?.openCreateModal)
   );
@@ -104,15 +107,22 @@ function ServiceRequests() {
 
   // Handler for adding a new service request via JSON Server
   const handleCreateRequest = async (newReq) => {
+    if (isCreatingRequest) return;
+    setIsCreatingRequest(true);
+    setCreateRequestError("");
     try {
-      const created = await post("/serviceRequests", newReq);
+      const created = await post("/serviceRequests", {
+        ...newReq,
+        id: getNextAvailableId("REQ-", [...requests, ...data.serviceRequests]),
+      });
       setRequests((prev) => [created, ...prev]);
       data.actions.addServiceRequest(created);
       setIsCreateModalOpen(false);
       setErrorMsg("");
     } catch (err) {
-      setIsCreateModalOpen(false);
-      setErrorMsg(err.message || "Failed to create service request.");
+      setCreateRequestError(err.message || "Failed to create service request.");
+    } finally {
+      setIsCreatingRequest(false);
     }
   };
 
@@ -133,10 +143,13 @@ function ServiceRequests() {
         status: newStatus,
         timeline: updatedTimeline,
       });
+      if (!updated || String(updated.id) !== String(reqId)) {
+        throw new Error("The server did not return the updated service request.");
+      }
       setRequests((prev) =>
-        prev.map((entry) => (entry.id === reqId ? updated : entry))
+        prev.map((entry) => (entry.id === reqId ? { ...entry, ...updated } : entry))
       );
-      data.actions.updateServiceRequestStatus({ id: reqId, status: newStatus });
+      data.actions.updateServiceRequest(updated);
       setErrorMsg("");
     } catch (err) {
       setErrorMsg(err.message || `Failed to update status for ${reqId}.`);
@@ -156,7 +169,7 @@ function ServiceRequests() {
         title="Service Requests"
         description="Track, assign, and resolve customer device issues and service requests."
         action={
-          <Button onClick={() => setIsCreateModalOpen(true)}>
+          <Button onClick={() => { setCreateRequestError(""); setIsCreateModalOpen(true); }}>
             <span className="inline-flex items-center gap-1.5">
               <FiPlus size={16} /> New Request
             </span>
@@ -243,8 +256,10 @@ function ServiceRequests() {
       {/* New Request Modal */}
       {isCreateModalOpen && (
         <NewServiceRequestModal
-          onClose={() => setIsCreateModalOpen(false)}
+          onClose={() => { setCreateRequestError(""); setIsCreateModalOpen(false); }}
           onSubmit={handleCreateRequest}
+          isSubmitting={isCreatingRequest}
+          submitError={createRequestError}
         />
       )}
     </div>

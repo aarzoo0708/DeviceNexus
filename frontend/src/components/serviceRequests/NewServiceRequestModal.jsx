@@ -4,13 +4,15 @@ import { useState } from "react";
 import { FiX } from "react-icons/fi";
 import Button from "../common/Button/Button";
 
-function NewServiceRequestModal({ onClose, onSubmit }) {
+function NewServiceRequestModal({ onClose, onSubmit, isSubmitting = false, submitError = "" }) {
   const data = useAppData();
   const customers = data.customers;
   const devices = data.devices;
 
-  const initialCustomerId = customers[0]?.id || "";
-  const initialCustomerDevices = devices.filter(
+  const activeCustomers = customers.filter((customer) => !customer.archivedAt);
+  const activeDevices = devices.filter((device) => !device.archivedAt);
+  const initialCustomerId = activeCustomers[0]?.id || "";
+  const initialCustomerDevices = activeDevices.filter(
     (d) => d.customerId === initialCustomerId
   );
 
@@ -25,13 +27,13 @@ function NewServiceRequestModal({ onClose, onSubmit }) {
 
   const [errors, setErrors] = useState({});
 
-  const availableDevices = devices.filter(
+  const availableDevices = activeDevices.filter(
     (d) => d.customerId === formData.customerId
   );
 
   const handleCustomerChange = (e) => {
     const newCustId = e.target.value;
-    const matchingDevices = devices.filter((d) => d.customerId === newCustId);
+    const matchingDevices = activeDevices.filter((d) => d.customerId === newCustId);
     setFormData((prev) => ({
       ...prev,
       customerId: newCustId,
@@ -56,7 +58,6 @@ function NewServiceRequestModal({ onClose, onSubmit }) {
     setErrors(newErrors);
     if (Object.keys(newErrors).length > 0) return;
 
-    const nextRandom = Math.floor(1000 + Math.random() * 9000);
     const now = new Date();
     const dateStr = now.toLocaleDateString("en-GB", {
       day: "2-digit",
@@ -65,7 +66,6 @@ function NewServiceRequestModal({ onClose, onSubmit }) {
     });
 
     const newRequest = {
-      id: `REQ-${nextRandom}`,
       customerId: formData.customerId,
       deviceId: formData.deviceId,
       issue: formData.issue.trim(),
@@ -92,7 +92,7 @@ function NewServiceRequestModal({ onClose, onSubmit }) {
       role="dialog"
       aria-modal="true"
       className="modal-backdrop"
-      onClick={onClose}
+      onClick={isSubmitting ? undefined : onClose}
     >
       <div
         className="w-full max-w-xl max-h-[90dvh] bg-white dark:bg-[#1e293b] rounded-2xl shadow-2xl border border-slate-200 dark:border-[#334155] flex flex-col overflow-hidden"
@@ -110,7 +110,7 @@ function NewServiceRequestModal({ onClose, onSubmit }) {
           <button
             type="button"
             className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1.5 rounded-lg transition-colors cursor-pointer"
-            onClick={onClose}
+            onClick={isSubmitting ? undefined : onClose}
             aria-label="Close"
           >
             <FiX size={18} />
@@ -119,6 +119,7 @@ function NewServiceRequestModal({ onClose, onSubmit }) {
 
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <div className="p-6 min-h-0 overflow-y-auto space-y-5">
+            {submitError && <p role="alert" className="text-sm text-rose-600 dark:text-rose-400">{submitError}</p>}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
                 <label className="field-label">
@@ -131,7 +132,7 @@ function NewServiceRequestModal({ onClose, onSubmit }) {
                   onChange={handleCustomerChange}
                   required
                 >
-                  {customers.map((c) => (
+                  {activeCustomers.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name} ({c.id})
                     </option>
@@ -244,10 +245,12 @@ function NewServiceRequestModal({ onClose, onSubmit }) {
           </div>
 
           <div className="shrink-0 px-6 py-4 bg-slate-50 dark:bg-[#111827] border-t border-slate-100 dark:border-[#334155] flex flex-wrap items-center justify-end gap-3">
-            <Button variant="secondary" type="button" onClick={onClose}>
+            <Button variant="secondary" type="button" onClick={onClose} disabled={isSubmitting}>
               Cancel
             </Button>
-            <Button type="submit">Create Ticket</Button>
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting ? "Creating..." : "Create Ticket"}
+            </Button>
           </div>
         </form>
       </div>

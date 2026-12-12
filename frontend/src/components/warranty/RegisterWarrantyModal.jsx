@@ -3,14 +3,16 @@ import { useState } from "react";
 import { FiX } from "react-icons/fi";
 import Button from "../common/Button/Button";
 
-function RegisterWarrantyModal({ onClose, onSubmit }) {
+function RegisterWarrantyModal({ onClose, onSubmit, isSubmitting = false, submitError = "" }) {
   const data = useAppData();
   const customers = data.customers;
   const devices = data.devices;
+  const activeCustomers = customers.filter((customer) => !customer.archivedAt);
+  const activeDevices = devices.filter((device) => !device.archivedAt);
 
   const [formData, setFormData] = useState(() => {
-    const initialCustomerId = customers[0]?.id || "";
-    const initialDevices = devices.filter((d) => d.customerId === initialCustomerId);
+    const initialCustomerId = activeCustomers[0]?.id || "";
+    const initialDevices = activeDevices.filter((d) => d.customerId === initialCustomerId);
     return {
       customerId: initialCustomerId,
       deviceId: initialDevices[0]?.id || "",
@@ -23,12 +25,12 @@ function RegisterWarrantyModal({ onClose, onSubmit }) {
   const [errors, setErrors] = useState({});
 
   // Filter devices belonging to the selected customer
-  const customerDevices = devices.filter((d) => d.customerId === formData.customerId);
+  const customerDevices = activeDevices.filter((d) => d.customerId === formData.customerId);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     if (name === "customerId") {
-      const newCustDevices = devices.filter((d) => d.customerId === value);
+      const newCustDevices = activeDevices.filter((d) => d.customerId === value);
       setFormData((prev) => ({
         ...prev,
         customerId: value,
@@ -65,14 +67,13 @@ function RegisterWarrantyModal({ onClose, onSubmit }) {
     if (Object.keys(newErrors).length > 0) return;
 
     const selectedCustomer = customers.find((c) => c.id === formData.customerId);
-    const selectedDevice = devices.find((d) => d.id === formData.deviceId);
+    const selectedDevice = activeDevices.find((d) => d.id === formData.deviceId);
 
     const startDate = new Date();
     const expiryDate = new Date();
     expiryDate.setFullYear(startDate.getFullYear() + Number(formData.durationYears));
 
     const newWarranty = {
-      id: `WAR-${Math.floor(500 + Math.random() * 500)}`,
       deviceId: formData.deviceId,
       deviceName: selectedDevice?.name || "Customer Device",
       deviceType: selectedDevice?.type || "Hardware",
@@ -113,7 +114,7 @@ function RegisterWarrantyModal({ onClose, onSubmit }) {
       role="dialog"
       aria-modal="true"
       className="modal-backdrop"
-      onClick={onClose}
+      onClick={isSubmitting ? undefined : onClose}
     >
       <div
         className="w-full max-w-xl max-h-[90dvh] bg-white dark:bg-[#1e293b] rounded-2xl shadow-2xl border border-slate-200 dark:border-[#334155] flex flex-col overflow-hidden"
@@ -131,7 +132,7 @@ function RegisterWarrantyModal({ onClose, onSubmit }) {
           <button
             type="button"
             className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1.5 rounded-lg transition-colors cursor-pointer"
-            onClick={onClose}
+            onClick={isSubmitting ? undefined : onClose}
             aria-label="Close"
           >
             <FiX size={18} />
@@ -140,6 +141,7 @@ function RegisterWarrantyModal({ onClose, onSubmit }) {
 
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col overflow-hidden">
           <div className="p-6 min-h-0 overflow-y-auto space-y-5">
+            {submitError && <p role="alert" className="text-sm text-rose-600 dark:text-rose-400">{submitError}</p>}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
                 <label className="field-label">
@@ -151,7 +153,7 @@ function RegisterWarrantyModal({ onClose, onSubmit }) {
                   value={formData.customerId}
                   onChange={handleChange}
                 >
-                  {customers.map((c) => (
+                  {activeCustomers.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name} ({c.id})
                     </option>
@@ -261,11 +263,11 @@ function RegisterWarrantyModal({ onClose, onSubmit }) {
           </div>
 
           <div className="shrink-0 px-6 py-4 bg-slate-50 dark:bg-[#111827] border-t border-slate-100 dark:border-[#334155] flex flex-wrap items-center justify-end gap-3">
-            <Button variant="secondary" type="button" onClick={onClose}>
+            <Button variant="secondary" type="button" onClick={onClose} disabled={isSubmitting}>
               Cancel
             </Button>
-            <Button variant="primary" type="submit" disabled={customerDevices.length === 0}>
-              Register Warranty
+            <Button variant="primary" type="submit" disabled={customerDevices.length === 0 || isSubmitting}>
+              {isSubmitting ? "Registering..." : "Register Warranty"}
             </Button>
           </div>
         </form>

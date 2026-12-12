@@ -5,7 +5,7 @@ import Button from "../common/Button/Button";
 
 function EditDeviceModal({ device, onClose, onSubmit }) {
   const data = useAppData();
-  const customers = data.customers;
+  const customers = data.customers.filter((customer) => !customer.archivedAt || String(customer.id) === String(device.customerId));
 
   const [formData, setFormData] = useState({
     id: device.id,
