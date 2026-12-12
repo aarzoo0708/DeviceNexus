@@ -150,9 +150,15 @@ function Login() {
           </div>
 
           {/* Mode Toggle */}
-          <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-background border border-border mb-5">
+          <div
+            role="tablist"
+            aria-label="Authentication mode"
+            className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-background border border-border mb-5"
+          >
             <button
               type="button"
+              role="tab"
+              aria-selected={!isSignUp}
               onClick={() => switchMode("signin")}
               className={`py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
                 !isSignUp
@@ -164,6 +170,8 @@ function Login() {
             </button>
             <button
               type="button"
+              role="tab"
+              aria-selected={isSignUp}
               onClick={() => switchMode("signup")}
               className={`py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
                 isSignUp
