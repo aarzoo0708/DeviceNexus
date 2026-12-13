@@ -2,11 +2,7 @@ services:
   - type: web
     name: devicenexus-api
     runtime: node
-    plan: starter
+    plan: free
     rootDir: frontend
     buildCommand: npm ci
     startCommand: npm run server:render
-    disk:
-      name: devicenexus-data
-      mountPath: /var/data
-      sizeGB: 1

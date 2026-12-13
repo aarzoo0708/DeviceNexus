@@ -194,13 +194,13 @@ Other available script: `npm run lint`.
 
 ### Production deployment (Vercel + Render)
 
-The production configuration keeps the Vite frontend and JSON Server API as separate services. The JSON Server database must live on Render's persistent disk: the service filesystem outside the disk is ephemeral and can be replaced during deploys or restarts.
+The deployment keeps the Vite frontend and JSON Server API as separate services. The Render API uses the Free instance plan and an ephemeral runtime database; it does not require a paid disk or database.
 
 #### Render JSON Server
 
-The repository-root `render.yaml` defines a Render web service with `frontend/` as its root, `npm ci` as its build command, `npm run server:render` as its start command, and a 1 GB persistent disk mounted at `/var/data`. Create the service from this Blueprint (or enter those same settings in the Render dashboard). A persistent disk requires a paid Render instance. Render supplies `PORT`; the start script binds JSON Server to `0.0.0.0` and writes to `/var/data/db.json`.
+The repository-root `render.yaml` defines a Free Render web service with `frontend/` as its root, `npm ci` as its build command, and `npm run server:render` as its start command. Create the service from this Blueprint or enter those settings in the Render dashboard. Render supplies `PORT`; the start script binds JSON Server to `0.0.0.0` and writes a runtime copy of the database to a unique directory under the operating system's temporary directory.
 
-On the first start with a newly provisioned/empty disk, the script copies the existing `frontend/db.json` seed to `/var/data/db.json`. It never overwrites a database already on the disk, so later deploys and restarts keep live data. Verify the first deployment logs show `Initialized persistent database...` before using the API. For a deliberate re-seed, take a backup of the disk database first; then replace `/var/data/db.json` with the reviewed seed through an approved maintenance procedure and restart the service. Do not delete or reset the disk to troubleshoot a deployment. The seed includes demo accounts with plaintext sample passwords, so retain demo-only data and credentials.
+Every fresh service process initializes its own runtime database from the committed `frontend/db.json`. The local seed file is only read, never changed. The runtime file is created once at startup with exclusive file creation, and JSON Server updates that runtime copy for the remainder of the process session. **Render Free uses ephemeral storage: data can reset after spin-down, restart, or redeployment.** Treat API writes as temporary demo data; do not rely on them being retained. The seed includes demo accounts with plaintext sample passwords, so retain demo-only data and credentials.
 
 Render settings:
 
@@ -208,11 +208,10 @@ Render settings:
 | --- | --- |
 | Service type | Web Service |
 | Runtime | Node |
+| Instance plan | Free |
 | Root directory | `frontend` |
 | Build command | `npm ci` |
 | Start command | `npm run server:render` |
-| Persistent disk mount | `/var/data` |
-| Persistent disk size | 1 GB |
 | Bind address and port | `0.0.0.0:$PORT` (provided by Render) |
 
 No production hostname or secret is stored in the repository. Copy the deployed Render service's HTTPS URL from its dashboard for the Vercel setting below.
@@ -231,7 +230,7 @@ Vercel settings:
 | Output directory | `dist` |
 | Environment variable | `VITE_API_URL` = deployed Render HTTPS origin |
 
-The current app and JSON Server demo API do not implement production authentication, authorization, or database migration/backup controls. The Render disk preserves the JSON file across deploys, but does not provide database transactions or a managed database backup policy; treat the deployment as a persistent demo and arrange separate backups before relying on its data.
+The current app and JSON Server demo API do not implement production authentication or authorization. The Free deployment has no persistent database storage; its runtime data may reset after spin-down, restart, or redeployment. No paid disk or paid database is configured or required.
 
 ### Demo sign-in
 

@@ -1,27 +1,23 @@
-import { copyFile, mkdir, access } from 'node:fs/promises';
+import { copyFile, mkdtemp } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { constants } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 const scriptDirectory = dirname(fileURLToPath(import.meta.url));
 const frontendDirectory = resolve(scriptDirectory, '..');
 const seedDatabase = resolve(frontendDirectory, 'db.json');
-const dataDirectory = process.env.RENDER_DISK_PATH || '/var/data';
+const dataDirectory = await mkdtemp(join(tmpdir(), 'devicenexus-'));
 const databaseFile = resolve(dataDirectory, 'db.json');
 const port = process.env.PORT || '3001';
 
-await mkdir(dataDirectory, { recursive: true });
+// Each process start gets a fresh ephemeral directory. EXCL prevents any
+// accidental replacement if the target unexpectedly already exists.
+await copyFile(seedDatabase, databaseFile, constants.COPYFILE_EXCL);
+console.log(`Initialized ephemeral database from ${seedDatabase}`);
 
-try {
-  await access(databaseFile, constants.F_OK);
-} catch {
-  // Initialize a newly attached disk once. Never overwrite existing user data.
-  await copyFile(seedDatabase, databaseFile, constants.COPYFILE_EXCL);
-  console.log(`Initialized persistent database from ${seedDatabase}`);
-}
-
-const jsonServerCli = import.meta.resolve('json-server/lib/cli/bin.js');
+const jsonServerCli = fileURLToPath(import.meta.resolve('json-server/lib/cli/bin.js'));
 const server = spawn(
   process.execPath,
   [jsonServerCli, '--watch', databaseFile, '--host', '0.0.0.0', '--port', String(port), '--foreignKeySuffix', '_id'],
