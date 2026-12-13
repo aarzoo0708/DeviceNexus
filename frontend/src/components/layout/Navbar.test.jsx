@@ -2,7 +2,6 @@ import { MemoryRouter } from "react-router";
 import { jest } from "@jest/globals";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { DataProvider } from "../../contexts/DataContext";
 
 jest.unstable_mockModule("../../services/api", () => ({
   get: jest.fn(),
@@ -12,8 +11,10 @@ jest.unstable_mockModule("../../services/api", () => ({
 }));
 
 const { get } = await import("../../services/api");
+const { DataProvider } = await import("../../contexts/DataContext");
 const { AuthProvider } = await import("../../contexts/AuthContext");
 const { default: Navbar } = await import("./Navbar");
+const { default: NotificationDropdown } = await import("./NotificationDropdown");
 
 const sampleNotifications = [
   {
@@ -97,5 +98,26 @@ describe("Navbar Notifications", () => {
       "/notifications",
       expect.objectContaining({ signal: expect.any(AbortSignal) })
     );
+  });
+
+  test("opens a notification with the keyboard", async () => {
+    const user = userEvent.setup();
+    const onNotificationClick = jest.fn();
+    render(
+      <NotificationDropdown
+        notifications={sampleNotifications}
+        unreadCount={3}
+        onNotificationClick={onNotificationClick}
+        onDismissNotification={jest.fn()}
+      />
+    );
+
+    const notificationButton = screen.getByRole("button", {
+      name: "Open notification: New Service Request",
+    });
+    notificationButton.focus();
+    await user.keyboard("{Enter}");
+
+    expect(onNotificationClick).toHaveBeenCalledWith("notif-1");
   });
 });

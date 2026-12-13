@@ -2,7 +2,6 @@ import { MemoryRouter } from "react-router";
 import { jest } from "@jest/globals";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { DataProvider } from "../contexts/DataContext";
 import {
   initialCustomers,
   initialDevices,
@@ -18,6 +17,7 @@ jest.unstable_mockModule("../services/api", () => ({
 }));
 
 const { get, post } = await import("../services/api");
+const { DataProvider } = await import("../contexts/DataContext");
 const { default: Interactions } = await import("./Interactions");
 
 const apiData = {

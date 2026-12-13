@@ -1,15 +1,16 @@
 import { useAppData } from "../../contexts/DataContext";
 import { useNavigate } from "react-router";
+import { getUniqueServiceRequests, SERVICE_REQUEST_STATUSES } from "../../utils/serviceRequestStatus";
 
 function ServicePipeline() {
   const data = useAppData();
   const navigate = useNavigate();
 
-  const requests = data.serviceRequests;
+  const requests = getUniqueServiceRequests(data.serviceRequests);
   const customers = data.customers;
   const devices = data.devices;
 
-  const statusCounts = ["New", "Assigned", "In Progress", "Resolved"].map((status) => ({
+  const statusCounts = SERVICE_REQUEST_STATUSES.map((status) => ({
     label: status,
     value: requests.filter((request) => request.status === status).length,
   }));
@@ -49,7 +50,7 @@ function ServicePipeline() {
       </div>
 
       {/* Connected Horizontal Status Bar */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 border-b border-slate-100 dark:border-[#334155] bg-slate-50/50 dark:bg-[#111827]/50">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 border-b border-slate-100 dark:border-[#334155] bg-slate-50/50 dark:bg-[#111827]/50">
         {statusCounts.map((status, index) => (
           <button
             type="button"

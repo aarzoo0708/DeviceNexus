@@ -1,6 +1,6 @@
 import { useAppData } from "../contexts/DataContext";
 import { validateText } from "../utils/validation";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import {
   FiPlus,
@@ -11,7 +11,7 @@ import {
   FiInbox,
   FiAlertCircle,
 } from "react-icons/fi";
-import { get, post } from "../services/api";
+import { post } from "../services/api";
 import PageHeader from "../components/common/PageHeader/PageHeader";
 import Button from "../components/common/Button/Button";
 import SearchInput from "../components/common/SearchInput/SearchInput";
@@ -37,9 +37,11 @@ function Interactions() {
   const [searchParams] = useSearchParams();
   const customers = data.customers.filter((customer) => !customer.archivedAt);
 
-  const [interactions, setInteractions] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState("");
+  const interactions = data.interactions;
+  const isLoading = data.collectionStatus.interactions.status === "loading";
+  const [mutationError, setMutationError] = useState("");
+  const errorMsg = mutationError || data.collectionStatus.interactions.error;
+  const setErrorMsg = setMutationError;
 
   const [searchQuery, setSearchQuery] = useState("");
   const [activeChannel, setActiveChannel] = useState("All");
@@ -59,41 +61,9 @@ function Interactions() {
   });
   const [formErrors, setFormErrors] = useState({});
 
-  useEffect(() => {
-    const controller = new AbortController();
-
-    async function loadInteractions() {
-      try {
-        const fetchedInteractions = await get("/interactions", {
-          signal: controller.signal,
-        });
-        setInteractions(Array.isArray(fetchedInteractions) ? fetchedInteractions : []);
-        setErrorMsg("");
-      } catch (err) {
-        if (err.name === "AbortError") return;
-        setErrorMsg(err.message || "Failed to load interactions from the server.");
-      } finally {
-        if (!controller.signal.aborted) {
-          setIsLoading(false);
-        }
-      }
-    }
-
-    loadInteractions();
-    return () => controller.abort();
-  }, []);
-
-  const handleRetryFetch = async () => {
-    setIsLoading(true);
+  const handleRetryFetch = () => {
     setErrorMsg("");
-    try {
-      const fetchedInteractions = await get("/interactions");
-      setInteractions(Array.isArray(fetchedInteractions) ? fetchedInteractions : []);
-    } catch (err) {
-      setErrorMsg(err.message || "Failed to load interactions from the server.");
-    } finally {
-      setIsLoading(false);
-    }
+    data.retryCollection("interactions");
   };
 
   // Filtered interactions
@@ -179,7 +149,6 @@ function Interactions() {
     setSubmitError("");
     try {
       const createdInteraction = await post("/interactions", newEntry);
-      setInteractions((prev) => [createdInteraction, ...prev]);
       data.actions.addInteraction(createdInteraction);
       setIsModalOpen(false);
       setFormErrors({});

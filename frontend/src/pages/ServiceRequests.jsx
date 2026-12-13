@@ -27,7 +27,6 @@ function ServiceRequests() {
 
   const {
     items: requests,
-    setItems: setRequests,
     isLoading,
     errorMsg,
     setErrorMsg,
@@ -115,7 +114,6 @@ function ServiceRequests() {
         ...newReq,
         id: getNextAvailableId("REQ-", [...requests, ...data.serviceRequests]),
       });
-      setRequests((prev) => [created, ...prev]);
       data.actions.addServiceRequest(created);
       setIsCreateModalOpen(false);
       setErrorMsg("");
@@ -146,9 +144,6 @@ function ServiceRequests() {
       if (!updated || String(updated.id) !== String(reqId)) {
         throw new Error("The server did not return the updated service request.");
       }
-      setRequests((prev) =>
-        prev.map((entry) => (entry.id === reqId ? { ...entry, ...updated } : entry))
-      );
       data.actions.updateServiceRequest(updated);
       setErrorMsg("");
     } catch (err) {

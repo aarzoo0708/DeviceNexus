@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { get } from "../services/api";
 import {
   initialCustomers,
@@ -18,6 +18,7 @@ const collections = {
   warranties: ["devicenexus_warranties", initialWarranties],
   interactions: ["devicenexus_interactions", initialInteractions],
   followUps: ["devicenexus_followups", initialFollowUps],
+  notifications: ["devicenexus_notifications", []],
 };
 
 const collectionEndpoints = {
@@ -27,6 +28,7 @@ const collectionEndpoints = {
   warranties: "/warranties",
   interactions: "/interactions",
   followUps: "/followUps",
+  notifications: "/notifications",
 };
 
 function loadCollection(key, seed) {
@@ -43,34 +45,89 @@ function loadCollection(key, seed) {
   return seed;
 }
 
+function mergePendingChanges(serverItems, changes) {
+  const merged = [...serverItems];
+  for (const [id, change] of changes) {
+    const index = merged.findIndex((item) => String(item.id) === id);
+    if (change.deleted) {
+      if (index !== -1) merged.splice(index, 1);
+    } else if (change.added) {
+      if (index === -1) merged.unshift(change.item);
+      else merged[index] = { ...merged[index], ...change.item };
+    } else if (index !== -1) {
+      merged[index] = { ...merged[index], ...change.fields };
+    } else {
+      merged.unshift({ ...change.base, id, ...change.fields });
+    }
+  }
+  return merged;
+}
+
+function recordChanges(before, after, changes) {
+  const beforeById = new Map(before.map((item) => [String(item.id), item]));
+  const afterById = new Map(after.map((item) => [String(item.id), item]));
+
+  for (const [id, item] of beforeById) {
+    if (!afterById.has(id)) {
+      changes.set(id, { deleted: true });
+    } else if (changes.get(id)?.added) {
+      changes.set(id, { added: true, item: afterById.get(id) });
+    } else {
+      const fields = { ...(changes.get(id)?.fields || {}) };
+      for (const [key, value] of Object.entries(afterById.get(id))) {
+        if (JSON.stringify(value) !== JSON.stringify(item[key])) fields[key] = value;
+      }
+      if (Object.keys(fields).length) changes.set(id, { base: changes.get(id)?.base || item, fields });
+    }
+  }
+
+  for (const [id, item] of afterById) {
+    if (!beforeById.has(id)) changes.set(id, { added: true, item });
+  }
+}
+
 export function DataProvider({ children }) {
   const [data, setData] = useState(() => Object.fromEntries(
     Object.entries(collections).map(([name, [key, seed]]) => [name, loadCollection(key, seed)])
   ));
-  const [customersLoaded, setCustomersLoaded] = useState(false);
+  const [collectionStatus, setCollectionStatus] = useState(() =>
+    Object.fromEntries(Object.keys(collectionEndpoints).map((name) => [name, { status: "loading", error: "" }]))
+  );
+  const collectionStatusRef = useRef(collectionStatus);
+  const pendingChangesRef = useRef(Object.fromEntries(
+    Object.keys(collectionEndpoints).map((name) => [name, new Map()])
+  ));
+
+  const setStatus = useCallback((name, status, error = "") => {
+    const nextStatus = { status, error };
+    collectionStatusRef.current = { ...collectionStatusRef.current, [name]: nextStatus };
+    setCollectionStatus((current) => ({ ...current, [name]: nextStatus }));
+  }, []);
+
+  const loadCollectionFromServer = useCallback(async (name, endpoint, signal) => {
+    setStatus(name, "loading");
+    try {
+      const items = await get(endpoint, signal ? { signal } : {});
+      if (!Array.isArray(items)) throw new Error(`The ${name} response was not a list.`);
+      if (signal?.aborted) return;
+      const mergedItems = mergePendingChanges(items, pendingChangesRef.current[name]);
+      setData((current) => ({ ...current, [name]: mergedItems }));
+      pendingChangesRef.current[name].clear();
+      setStatus(name, "loaded");
+    } catch (err) {
+      if (signal?.aborted || err?.name === "CanceledError" || err?.name === "AbortError") return;
+      setStatus(name, "error", err.message || `Failed to load ${name} from the server.`);
+    }
+  }, [setStatus]);
 
   useEffect(() => {
     const controller = new AbortController();
-    const initialData = data;
-
-    Object.entries(collectionEndpoints).forEach(async ([name, endpoint]) => {
-      try {
-        const items = await get(endpoint, { signal: controller.signal });
-        if (controller.signal.aborted || !Array.isArray(items)) return;
-
-        setData((current) => current[name] === initialData[name]
-          ? { ...current, [name]: items }
-          : current);
-        if (name === "customers") setCustomersLoaded(true);
-      } catch (err) {
-        if (!controller.signal.aborted) {
-          console.error(`Failed to load ${name} from the server:`, err);
-        }
-      }
+    Object.entries(collectionEndpoints).forEach(([name, endpoint]) => {
+      loadCollectionFromServer(name, endpoint, controller.signal);
     });
 
     return () => controller.abort();
-  }, []);
+  }, [loadCollectionFromServer]);
 
   useEffect(() => {
     try {
@@ -82,15 +139,21 @@ export function DataProvider({ children }) {
     }
   }, [data]);
 
-  const update = (name, updater) => setData((current) => ({
-    ...current,
-    [name]: updater(current[name]),
-  }));
+  const update = (name, updater) => setData((current) => {
+    const nextItems = updater(current[name]);
+    if (collectionStatusRef.current[name]?.status !== "loaded") {
+      recordChanges(current[name], nextItems, pendingChangesRef.current[name]);
+    }
+    return { ...current, [name]: nextItems };
+  });
 
   const actions = {
+    replaceCollection: (name, itemsOrUpdater) => update(name, (items) =>
+      typeof itemsOrUpdater === "function" ? itemsOrUpdater(items) : itemsOrUpdater
+    ),
     loadCustomers: (items) => {
       update("customers", () => items);
-      setCustomersLoaded(true);
+      setStatus("customers", "loaded");
     },
     addCustomer: (item) => update("customers", (list) => [item, ...list]),
     updateCustomer: (item) => update("customers", (list) => list.map((entry) => entry.id === item.id ? { ...entry, ...item } : entry)),
@@ -98,35 +161,30 @@ export function DataProvider({ children }) {
     addDevice: (item) => update("devices", (list) => [item, ...list]),
     updateDevice: (item) => update("devices", (list) => list.map((entry) => entry.id === item.id ? { ...entry, ...item } : entry)),
     archiveDevice: (item) => update("devices", (list) => list.map((entry) => String(entry.id) === String(item.id) ? { ...entry, ...item } : entry)),
-    retireDevice: (id) => update("devices", (list) => list.map((entry) => entry.id === id ? { ...entry, status: "Retired" } : entry)),
+    retireDevice: (device) => update("devices", (list) => list.map((entry) => entry.id === device.id ? { ...entry, ...device } : entry)),
     addServiceRequest: (item) => update("serviceRequests", (list) => [item, ...list]),
     updateServiceRequest: (item) => update("serviceRequests", (list) => list.map((entry) =>
       entry.id === item.id ? { ...entry, ...item } : entry
     )),
     addWarranty: (item) => update("warranties", (list) => [item, ...list]),
-    extendWarranty: ({ id, additionalYears = 1 }) => update("warranties", (list) => list.map((entry) => {
-      if (entry.id !== id) return entry;
-      const expiry = new Date(entry.expiryDate);
-      expiry.setFullYear(expiry.getFullYear() + additionalYears);
-      return { ...entry, expiryDate: expiry.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }), status: "Active", daysRemaining: (entry.daysRemaining || 0) + additionalYears * 365 };
-    })),
+    extendWarranty: (warranty) => update("warranties", (list) => list.map((entry) =>
+      entry.id === warranty.id ? { ...entry, ...warranty } : entry
+    )),
     addInteraction: (item) => update("interactions", (list) => [item, ...list]),
     addFollowUp: (item) => update("followUps", (list) => [item, ...list]),
-    completeFollowUp: ({ id, completionNotes }) => update("followUps", (list) => list.map((entry) => {
-      if (entry.id !== id) return entry;
-      const now = new Date();
-      const completedAt = `${now.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}, ${now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
-      return { ...entry, status: "Completed", completedAt, completionNotes: completionNotes || "Marked as completed by staff." };
-    })),
-    rescheduleFollowUp: ({ id, newDate, newTime, reason }) => update("followUps", (list) => list.map((entry) => {
-      if (entry.id !== id) return entry;
-      const notes = reason ? (entry.notes ? `${entry.notes}\n[Rescheduled to ${newDate} ${newTime || ""}: ${reason}]` : `[Rescheduled to ${newDate} ${newTime || ""}: ${reason}]`) : entry.notes;
-      return { ...entry, dueDate: newDate, ...(newTime ? { dueTime: newTime } : {}), status: "Upcoming", completedAt: null, notes };
-    })),
+    completeFollowUp: (followUp) => update("followUps", (list) => list.map((entry) =>
+      entry.id === followUp.id ? { ...entry, ...followUp } : entry
+    )),
+    rescheduleFollowUp: (followUp) => update("followUps", (list) => list.map((entry) =>
+      entry.id === followUp.id ? { ...entry, ...followUp } : entry
+    )),
     deleteFollowUp: (id) => update("followUps", (list) => list.filter((entry) => entry.id !== id)),
   };
 
-  return <DataContext.Provider value={{ ...data, customersLoaded, actions }}>{children}</DataContext.Provider>;
+  const retryCollection = (name) => loadCollectionFromServer(name, collectionEndpoints[name]);
+  const customersLoaded = collectionStatus.customers.status === "loaded";
+
+  return <DataContext.Provider value={{ ...data, customersLoaded, collectionStatus, retryCollection, actions }}>{children}</DataContext.Provider>;
 }
 
 export function useAppData() {

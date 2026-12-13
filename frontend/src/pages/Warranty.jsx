@@ -29,7 +29,6 @@ function Warranty() {
 
   const {
     items: warranties,
-    setItems: setWarranties,
     isLoading,
     errorMsg,
     setErrorMsg,
@@ -110,7 +109,6 @@ function Warranty() {
         ...newWarranty,
         id: getNextAvailableId("WAR-", [...warranties, ...data.warranties]),
       });
-      setWarranties((prev) => [created, ...prev]);
       data.actions.addWarranty(created);
       setIsRegisterModalOpen(false);
       setErrorMsg("");
@@ -137,10 +135,7 @@ function Warranty() {
 
     try {
       const updated = await patch(`/warranties/${encodeURIComponent(id)}`, updatedFields);
-      setWarranties((prev) =>
-        prev.map((entry) => (entry.id === id ? updated : entry))
-      );
-      data.actions.extendWarranty({ id, additionalYears });
+      data.actions.extendWarranty(updated);
       setErrorMsg("");
     } catch (err) {
       setErrorMsg(err.message || `Failed to extend warranty ${id}.`);

@@ -77,22 +77,28 @@ function NotificationDropdown({
               className={`${styles.notificationItem} ${
                 item.unread ? styles.unread : ""
               }`}
-              onClick={() => onNotificationClick(item.id)}
             >
-              <div className={styles.notificationIconBadge}>
-                {item.type === "customer" && <FiUsers />}
-                {item.type === "device" && <FiCpu />}
-                {item.type === "warranty" && <FiAlertTriangle />}
-                {item.type === "request" && <FiTool />}
-              </div>
-
-              <div className={styles.notificationBody}>
-                <div className={styles.notificationItemHeader}>
-                  <span className={styles.notificationItemTitle}>{item.title}</span>
-                  <span className={styles.notificationItemTime}>{item.time}</span>
+              <button
+                type="button"
+                className={styles.notificationContent}
+                aria-label={`Open notification: ${item.title}`}
+                onClick={() => onNotificationClick(item.id)}
+              >
+                <div className={styles.notificationIconBadge} aria-hidden="true">
+                  {item.type === "customer" && <FiUsers />}
+                  {item.type === "device" && <FiCpu />}
+                  {item.type === "warranty" && <FiAlertTriangle />}
+                  {item.type === "request" && <FiTool />}
                 </div>
-                <p className={styles.notificationItemMessage}>{item.message}</p>
-              </div>
+
+                <div className={styles.notificationBody}>
+                  <div className={styles.notificationItemHeader}>
+                    <span className={styles.notificationItemTitle}>{item.title}</span>
+                    <span className={styles.notificationItemTime}>{item.time}</span>
+                  </div>
+                  <p className={styles.notificationItemMessage}>{item.message}</p>
+                </div>
+              </button>
 
               <button
                 type="button"

@@ -2,7 +2,6 @@ import { MemoryRouter } from "react-router";
 import { jest } from "@jest/globals";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { DataProvider, useAppData } from "../contexts/DataContext";
 import { initialCustomers, initialDevices, initialServiceRequests, initialWarranties, initialInteractions, initialFollowUps } from "../data/initialData";
 
 jest.unstable_mockModule("../services/api", () => ({
@@ -14,13 +13,18 @@ jest.unstable_mockModule("../services/api", () => ({
 }));
 
 const { get, post, put, patch } = await import("../services/api");
+const { DataProvider, useAppData } = await import("../contexts/DataContext");
 const { default: Devices } = await import("./Devices");
 const apiData = { "/customers": initialCustomers, "/devices": initialDevices, "/serviceRequests": initialServiceRequests, "/warranties": initialWarranties, "/interactions": initialInteractions, "/followUps": initialFollowUps };
 
 function DeviceContextProbe() {
   const { devices } = useAppData();
   const device = devices.find((entry) => entry.id === "DEV-1004");
-  return <output data-testid="archived-device-context">{JSON.stringify(device)}</output>;
+  const retiredDevice = devices.find((entry) => entry.id === "DEV-1001");
+  return <>
+    <output data-testid="archived-device-context">{JSON.stringify(device)}</output>
+    <output data-testid="retired-device-context">{JSON.stringify(retiredDevice)}</output>
+  </>;
 }
 
 function renderDevices() {
@@ -172,5 +176,23 @@ describe("Devices page", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Archive failed");
     expect(screen.getByText('iPad Pro 12.9"')).toBeInTheDocument();
     expect(JSON.parse(screen.getByTestId("archived-device-context").textContent)).toEqual(expect.objectContaining({ customerId: "CUST-002" }));
+  });
+
+  test("syncs the server response when retiring a device with an open request", async () => {
+    const user = userEvent.setup();
+    window.confirm = jest.fn(() => true);
+    const device = initialDevices.find((entry) => entry.id === "DEV-1001");
+    patch.mockResolvedValueOnce({ ...device, status: "Retired", serverMarker: "retired-by-server" });
+    renderDevices();
+
+    const row = (await screen.findByText('MacBook Pro 16"')).closest("tr");
+    await user.click(within(row).getByTitle("Delete or Retire Device"));
+
+    expect(patch).toHaveBeenCalledWith("/devices/DEV-1001", { status: "Retired" });
+    expect(JSON.parse(screen.getByTestId("retired-device-context").textContent)).toMatchObject({
+      status: "Retired",
+      customerId: device.customerId,
+      serverMarker: "retired-by-server",
+    });
   });
 });

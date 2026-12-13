@@ -2,7 +2,7 @@ import { useAppData } from "../contexts/DataContext";
 import { useState, useEffect } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { FiPlus, FiEye, FiEdit2, FiTrash2, FiAlertCircle } from "react-icons/fi";
-import { get, post, put, patch } from "../services/api";
+import { post, put, patch } from "../services/api";
 import PageHeader from "../components/common/PageHeader/PageHeader";
 import Button from "../components/common/Button/Button";
 import Card from "../components/common/Card/Card";
@@ -34,9 +34,11 @@ function Devices() {
   const serviceRequests = data.serviceRequests;
 
   // Devices API state
-  const [devices, setDevices] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState("");
+  const devices = data.devices;
+  const isLoading = data.collectionStatus.devices.status === "loading";
+  const [mutationError, setMutationError] = useState("");
+  const errorMsg = mutationError || data.collectionStatus.devices.error;
+  const setErrorMsg = setMutationError;
 
   // Local filter states
   const [searchQuery, setSearchQuery] = useState("");
@@ -65,39 +67,9 @@ function Devices() {
     }
   }, [location, navigate]);
 
-  useEffect(() => {
-    const controller = new AbortController();
-
-    async function loadDevices() {
-      try {
-        const fetchedDevices = await get("/devices", { signal: controller.signal });
-        setDevices(Array.isArray(fetchedDevices) ? fetchedDevices : []);
-        setErrorMsg("");
-      } catch (err) {
-        if (err.name === "AbortError") return;
-        setErrorMsg(err.message || "Failed to load devices from the server.");
-      } finally {
-        if (!controller.signal.aborted) {
-          setIsLoading(false);
-        }
-      }
-    }
-
-    loadDevices();
-    return () => controller.abort();
-  }, []);
-
-  const handleRetryFetch = async () => {
-    setIsLoading(true);
+  const handleRetryFetch = () => {
     setErrorMsg("");
-    try {
-      const fetchedDevices = await get("/devices");
-      setDevices(Array.isArray(fetchedDevices) ? fetchedDevices : []);
-    } catch (err) {
-      setErrorMsg(err.message || "Failed to load devices from the server.");
-    } finally {
-      setIsLoading(false);
-    }
+    data.retryCollection("devices");
   };
 
   const showNotification = (msg) => {
@@ -171,7 +143,6 @@ function Devices() {
     setDeviceFormError("");
     try {
       const createdDevice = await post("/devices", newDevicePayload);
-      setDevices((prev) => [createdDevice, ...prev]);
       data.actions.addDevice(createdDevice);
       setIsAddModalOpen(false);
       setErrorMsg("");
@@ -196,9 +167,6 @@ function Devices() {
       const savedDevice = await put(
         `/devices/${encodeURIComponent(updatedDeviceData.id)}`,
         payload
-      );
-      setDevices((prev) =>
-        prev.map((entry) => (entry.id === savedDevice.id ? savedDevice : entry))
       );
       data.actions.updateDevice(savedDevice);
       setEditingDevice(null);
@@ -228,12 +196,7 @@ function Devices() {
             `/devices/${encodeURIComponent(device.id)}`,
             { status: "Retired" }
           );
-          setDevices((prev) =>
-            prev.map((entry) =>
-              entry.id === device.id ? retiredDevice : entry
-            )
-          );
-          data.actions.retireDevice(device.id);
+          data.actions.retireDevice(retiredDevice);
           setErrorMsg("");
           showNotification(`Device ${device.id} has been marked as Retired.`);
         } catch (err) {
@@ -247,7 +210,6 @@ function Devices() {
           if (!archivedDevice || String(archivedDevice.id) !== String(device.id)) {
             throw new Error("The server did not return the archived device.");
           }
-          setDevices((prev) => prev.map((entry) => String(entry.id) === String(device.id) ? { ...entry, ...archivedDevice } : entry));
           data.actions.archiveDevice(archivedDevice);
           setErrorMsg("");
           showNotification(`Device ${device.id} archived successfully.`);

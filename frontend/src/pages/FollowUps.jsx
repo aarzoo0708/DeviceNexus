@@ -20,6 +20,7 @@ import { post, patch } from "../services/api";
 import { useJsonCollection } from "../hooks/useJsonCollection";
 import { formatDateTimeStamp } from "../utils/dateFormat";
 import { getNextAvailableId } from "../utils/idGenerator";
+import { getFollowUpStatus } from "../utils/followUpStatus";
 import PageHeader from "../components/common/PageHeader/PageHeader";
 import Button from "../components/common/Button/Button";
 import Card from "../components/common/Card/Card";
@@ -41,7 +42,6 @@ function FollowUps() {
 
   const {
     items: followUps,
-    setItems: setFollowUps,
     isLoading,
     errorMsg,
     setErrorMsg,
@@ -65,8 +65,9 @@ function FollowUps() {
   const [reschedulingItem, setReschedulingItem] = useState(null);
   const [selectedItemId, setSelectedItemId] = useState(() => searchParams.get("followUp"));
 
+  const displayFollowUps = followUps.map((item) => ({ ...item, status: getFollowUpStatus(item) }));
   const selectedItem = selectedItemId
-    ? followUps.find((item) => item.id === selectedItemId) || null
+    ? displayFollowUps.find((item) => item.id === selectedItemId) || null
     : null;
 
   useEffect(() => {
@@ -77,20 +78,20 @@ function FollowUps() {
 
   // Compute status counts
   const counts = {
-    All: followUps.length,
+    All: displayFollowUps.length,
     Upcoming: 0,
     Overdue: 0,
     Completed: 0,
   };
 
-  followUps.forEach((item) => {
+  displayFollowUps.forEach((item) => {
     if (counts[item.status] !== undefined) {
       counts[item.status]++;
     }
   });
 
   // Filtered follow-ups
-  const filteredFollowUps = followUps.filter((item) => {
+  const filteredFollowUps = displayFollowUps.filter((item) => {
     const matchesStatus =
       activeFilter === "All" || item.status === activeFilter;
 
@@ -124,7 +125,6 @@ function FollowUps() {
         ...newFollowUp,
         id: getNextAvailableId("FLP-", [...followUps, ...data.followUps]),
       });
-      setFollowUps((prev) => [created, ...prev]);
       data.actions.addFollowUp(created);
       setIsScheduleModalOpen(false);
       setErrorMsg("");
@@ -150,10 +150,7 @@ function FollowUps() {
         completedAt,
         completionNotes: noteText,
       });
-      setFollowUps((prev) =>
-        prev.map((entry) => (entry.id === id ? updated : entry))
-      );
-      data.actions.completeFollowUp({ id, completionNotes });
+      data.actions.completeFollowUp(updated);
       setErrorMsg("");
     } catch (err) {
       setErrorMsg(err.message || `Failed to complete follow-up ${id}.`);
@@ -188,10 +185,7 @@ function FollowUps() {
         `/followUps/${encodeURIComponent(id)}`,
         updatedFields
       );
-      setFollowUps((prev) =>
-        prev.map((entry) => (entry.id === id ? updated : entry))
-      );
-      data.actions.rescheduleFollowUp({ id, newDate, newTime, reason });
+      data.actions.rescheduleFollowUp(updated);
       setReschedulingItem(null);
       setErrorMsg("");
     } catch (err) {

@@ -2,12 +2,12 @@ import { jest } from "@jest/globals";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { DataProvider, useAppData } from "../contexts/DataContext";
 import { initialCustomers, initialDevices, initialServiceRequests, initialWarranties, initialInteractions, initialFollowUps } from "../data/initialData";
 
 jest.unstable_mockModule("../services/api", () => ({ get: jest.fn(), put: jest.fn(), patch: jest.fn() }));
 
 const { get, patch } = await import("../services/api");
+const { DataProvider, useAppData } = await import("../contexts/DataContext");
 const { default: CustomerDetails } = await import("./CustomerDetails");
 const apiData = { "/customers": initialCustomers, "/devices": initialDevices, "/serviceRequests": initialServiceRequests, "/warranties": initialWarranties, "/interactions": initialInteractions, "/followUps": initialFollowUps };
 

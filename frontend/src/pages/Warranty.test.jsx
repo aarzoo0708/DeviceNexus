@@ -1,8 +1,7 @@
 import { jest } from "@jest/globals";
 import { MemoryRouter } from "react-router";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { DataProvider } from "../contexts/DataContext";
 import {
   initialCustomers,
   initialDevices,
@@ -19,6 +18,7 @@ jest.unstable_mockModule("../services/api", () => ({
 }));
 
 const { get, post, patch } = await import("../services/api");
+const { DataProvider, useAppData } = await import("../contexts/DataContext");
 const { default: Warranty } = await import("./Warranty");
 
 const apiData = {
@@ -30,9 +30,15 @@ const apiData = {
   "/warranties": initialWarranties,
 };
 
+function WarrantyContextProbe() {
+  const { warranties } = useAppData();
+  return <output data-testid="context-warranty">{JSON.stringify(warranties.find((entry) => entry.id === "WAR-501"))}</output>;
+}
+
 function renderWarranty() {
   return render(
     <DataProvider>
+      <WarrantyContextProbe />
       <MemoryRouter>
         <Warranty />
       </MemoryRouter>
@@ -104,5 +110,26 @@ describe("Warranty page", () => {
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("Warranty save failed");
     expect(within(dialog).getByDisplayValue("Preserved Warranty Provider")).toBeInTheDocument();
     expect(within(dialog).getByDisplayValue("Preserved coverage details.")).toBeInTheDocument();
+  });
+
+  test("syncs server-returned warranty fields into shared context after extension", async () => {
+    const user = userEvent.setup();
+    const original = initialWarranties.find((entry) => entry.id === "WAR-501");
+    patch.mockResolvedValueOnce({
+      ...original,
+      expiryDate: "15 Jan 2028",
+      status: "Active",
+      serverNote: "Updated by API",
+    });
+    renderWarranty();
+
+    await user.click((await screen.findAllByRole("button", { name: "View Policy" }))[0]);
+    await user.click(screen.getByRole("button", { name: /Extend 1 Year/ }));
+
+    await waitFor(() => expect(JSON.parse(screen.getByTestId("context-warranty").textContent)).toMatchObject({
+      expiryDate: "15 Jan 2028",
+      serverNote: "Updated by API",
+      customerId: original.customerId,
+    }));
   });
 });

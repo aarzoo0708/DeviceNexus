@@ -30,6 +30,12 @@ export default defineConfig([
     },
   },
   {
+    files: ['scripts/**/*.{js,jsx}'],
+    languageOptions: {
+      globals: globals.node,
+    },
+  },
+  {
     files: ['**/*.test.{js,jsx}'],
     languageOptions: {
       globals: {

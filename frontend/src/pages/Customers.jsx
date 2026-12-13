@@ -1,7 +1,6 @@
 import { useAppData } from "../contexts/DataContext";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router";
-import { get } from "../services/api";
 import { FiUserPlus } from "react-icons/fi";
 import PageHeader from "../components/common/PageHeader/PageHeader";
 import Button from "../components/common/Button/Button";
@@ -13,48 +12,11 @@ function Customers() {
   const data = useAppData();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
-  const [isLoading, setIsLoading] = useState(!data.customersLoaded);
-  const [error, setError] = useState("");
-  const [retryCount, setRetryCount] = useState(0);
+  const isLoading = data.collectionStatus.customers.status === "loading";
 
   // Customer data is shared through DataContext after its first API load.
   const customers = data.customers;
   const devices = data.devices;
-
-  useEffect(() => {
-    if (data.customersLoaded) {
-      setIsLoading(false);
-      return undefined;
-    }
-
-    const controller = new AbortController();
-    let isActive = true;
-
-    async function loadCustomers() {
-      setIsLoading(true);
-      setError("");
-
-      try {
-        const result = await get("/customers", { signal: controller.signal });
-        if (!Array.isArray(result)) {
-          throw new Error("The customers response was not a list.");
-        }
-        if (isActive) data.actions.loadCustomers(result);
-      } catch (err) {
-        if (isActive && err.name !== "CanceledError" && err.name !== "AbortError") {
-          setError(err.message || "Could not load customers.");
-        }
-      } finally {
-        if (isActive) setIsLoading(false);
-      }
-    }
-
-    loadCustomers();
-    return () => {
-      isActive = false;
-      controller.abort();
-    };
-  }, [data.actions, data.customersLoaded, retryCount]);
 
   const filteredCustomers = customers.filter((customer) => {
     const query = searchQuery.toLowerCase().trim();
@@ -96,13 +58,6 @@ function Customers() {
       {isLoading ? (
         <div className="w-full rounded-2xl border border-slate-200 dark:border-[#334155] bg-white dark:bg-[#1e293b] p-10 text-center text-sm text-slate-500 dark:text-slate-400" role="status">
           Loading customers...
-        </div>
-      ) : error ? (
-        <div className="w-full rounded-2xl border border-rose-200 dark:border-rose-800 bg-white dark:bg-[#1e293b] p-6 text-center" role="alert">
-          <p className="text-sm text-rose-600 dark:text-rose-400">{error}</p>
-          <Button variant="outline" className="mt-3" onClick={() => setRetryCount((count) => count + 1)}>
-            Retry
-          </Button>
         </div>
       ) : (
         <DataTable

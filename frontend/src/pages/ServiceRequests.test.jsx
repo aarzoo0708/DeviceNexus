@@ -1,7 +1,6 @@
 import { jest } from "@jest/globals";
 import { useEffect, useRef } from "react";
 import { MemoryRouter } from "react-router";
-import { DataProvider, useAppData } from "../contexts/DataContext";
 import { render, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
@@ -20,6 +19,7 @@ jest.unstable_mockModule("../services/api", () => ({
 }));
 
 const { get, post, patch } = await import("../services/api");
+const { DataProvider, useAppData } = await import("../contexts/DataContext");
 const { default: ServiceRequests } = await import("./ServiceRequests");
 
 const apiData = {
@@ -207,8 +207,14 @@ describe("ServiceRequests page", () => {
 
   test("displays error banner with retry when API fetch fails", async () => {
     const user = userEvent.setup();
-    get.mockRejectedValueOnce(new Error("Server offline"));
-    get.mockResolvedValueOnce(initialServiceRequests);
+    let hasFailed = false;
+    get.mockImplementation(async (endpoint) => {
+      if (endpoint === "/serviceRequests" && !hasFailed) {
+        hasFailed = true;
+        throw new Error("Server offline");
+      }
+      return apiData[endpoint] || [];
+    });
 
     renderServiceRequests();
 

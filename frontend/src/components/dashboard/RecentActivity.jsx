@@ -1,6 +1,24 @@
 import { useAppData } from "../../contexts/DataContext";
 import { useNavigate } from "react-router";
 import { FiTool, FiMessageSquare, FiClock } from "react-icons/fi";
+import { getFollowUpStatus } from "../../utils/followUpStatus";
+
+function getActivityTimestamp(date, time = "") {
+  if (typeof date !== "string" || !date.trim()) return null;
+  const value = /^\d{4}-\d{2}-\d{2}$/.test(date.trim())
+    ? new Date(`${date.trim()}T00:00:00`)
+    : new Date(`${date.trim()} ${time}`.trim());
+  return Number.isNaN(value.getTime()) ? null : value.getTime();
+}
+
+function uniqueRecords(records) {
+  const seen = new Set();
+  return records.filter((record) => {
+    if (!record?.id || seen.has(String(record.id))) return false;
+    seen.add(String(record.id));
+    return true;
+  });
+}
 
 function RecentActivity() {
   const data = useAppData();
@@ -10,35 +28,47 @@ function RecentActivity() {
   const interactions = data.interactions;
   const followUps = data.followUps;
 
-  const dynamicActivities = [
-    ...serviceRequests.slice(0, 2).map((r) => ({
+  const activityCandidates = [
+    ...uniqueRecords(serviceRequests).filter((r) => r.issue).map((r) => ({
       id: `req-${r.id}`,
       typeStyle: "bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400",
       icon: <FiTool size={14} />,
       title: `Service Request ${r.id}`,
       description: r.issue,
       time: r.createdDate || "Recently",
+      timestamp: getActivityTimestamp(r.createdDate),
       path: `/service-requests?request=${encodeURIComponent(r.id)}`,
     })),
-    ...interactions.slice(0, 2).map((i) => ({
+    ...uniqueRecords(interactions).filter((i) => i.subject && i.channel).map((i) => ({
       id: `int-${i.id}`,
       typeStyle: "bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400",
       icon: <FiMessageSquare size={14} />,
       title: `${i.channel}: ${i.subject}`,
       description: `Logged by ${i.staff}`,
       time: `${i.date} ${i.time || ""}`,
+      timestamp: getActivityTimestamp(i.date, i.time),
       path: `/interactions?interaction=${encodeURIComponent(i.id)}`,
     })),
-    ...followUps.slice(0, 1).map((f) => ({
+    ...uniqueRecords(followUps).filter((f) => f.subject).map((f) => ({
       id: `flp-${f.id}`,
       typeStyle: "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400",
       icon: <FiClock size={14} />,
       title: `Follow-up: ${f.subject}`,
-      description: `Status: ${f.status} (${f.assignedStaff})`,
+      description: `Status: ${getFollowUpStatus(f)} (${f.assignedStaff})`,
       time: `Due: ${f.dueDate}`,
+      timestamp: getActivityTimestamp(f.dueDate),
       path: `/follow-ups?followUp=${encodeURIComponent(f.id)}`,
     })),
-  ].slice(0, 4);
+  ];
+  const seenActivities = new Set();
+  const dynamicActivities = activityCandidates
+    .filter((activity) => {
+      if (!activity.timestamp || seenActivities.has(activity.id)) return false;
+      seenActivities.add(activity.id);
+      return true;
+    })
+    .sort((first, second) => second.timestamp - first.timestamp)
+    .slice(0, 4);
 
   return (
     <section className="panel shadow-sm overflow-hidden flex flex-col">

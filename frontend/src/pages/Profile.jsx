@@ -28,8 +28,12 @@ function Profile() {
   const { user, updateProfile } = useAuth();
   const [isEditing, setIsEditing] = useState(false);
   const [fetchedProfile, setFetchedProfile] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [fetchError, setFetchError] = useState("");
+  const [isLoading, setIsLoading] = useState(user?.id !== undefined && user?.id !== null);
+  const [fetchErrorState, setFetchError] = useState("");
+  const missingUserId = user?.id === undefined || user?.id === null;
+  const fetchError = missingUserId
+    ? "Cannot load profile because the signed-in user has no server ID."
+    : fetchErrorState;
   const [retryCount, setRetryCount] = useState(0);
 
   const [extraProfile, setExtraProfile] = useState({
@@ -42,11 +46,7 @@ function Profile() {
   const [apiError, setApiError] = useState("");
 
   useEffect(() => {
-    if (user?.id === undefined || user?.id === null) {
-      setIsLoading(false);
-      setFetchError("Cannot load profile because the signed-in user has no server ID.");
-      return undefined;
-    }
+    if (missingUserId) return undefined;
 
     const controller = new AbortController();
     let isActive = true;
@@ -88,7 +88,7 @@ function Profile() {
       isActive = false;
       controller.abort();
     };
-  }, [user?.id, retryCount]);
+  }, [user?.id, retryCount, missingUserId]);
 
   const userProfile = fetchedProfile || user;
   const profileData = {
@@ -256,11 +256,12 @@ function Profile() {
               </h3>
 
               <div className="flex flex-col gap-1.5 mb-5">
-                <label className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Full Name</label>
+                <label htmlFor="profile-name" className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Full Name</label>
                 {isEditing ? (
                   <div>
                     <input
                       type="text"
+                      id="profile-name"
                       name="name"
                       value={editData.name}
                       onChange={handleChange}
@@ -276,11 +277,12 @@ function Profile() {
               </div>
 
               <div className="flex flex-col gap-1.5 mb-5">
-                <label className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Email Address</label>
+                <label htmlFor="profile-email" className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Email Address</label>
                 {isEditing ? (
                   <div>
                     <input
                       type="email"
+                      id="profile-email"
                       name="email"
                       value={editData.email}
                       onChange={handleChange}
@@ -296,11 +298,12 @@ function Profile() {
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Direct Phone</label>
+                <label htmlFor="profile-phone" className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Direct Phone</label>
                 {isEditing ? (
                   <div>
                     <input
                       type="tel"
+                      id="profile-phone"
                       name="phone"
                       value={editData.phone}
                       onChange={handleChange}
@@ -322,9 +325,10 @@ function Profile() {
               </h3>
 
               <div className="flex flex-col gap-1.5 mb-5">
-                <label className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Role / Designation</label>
+                <label htmlFor="profile-role" className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Role / Designation</label>
                 {isEditing ? (
                   <select
+                    id="profile-role"
                     name="role"
                     className="w-full px-4 py-2.5 bg-white dark:bg-[#111827] border border-slate-300 dark:border-[#334155] rounded-xl text-sm text-slate-900 dark:text-white focus:outline-none focus:border-blue-500 transition-colors cursor-pointer"
                     value={editData.role}
@@ -341,11 +345,12 @@ function Profile() {
               </div>
 
               <div className="flex flex-col gap-1.5 mb-5">
-                <label className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Department</label>
+                <label htmlFor="profile-department" className="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Department</label>
                 {isEditing ? (
                   <div>
                     <input
                       type="text"
+                      id="profile-department"
                       name="department"
                       value={editData.department}
                       onChange={handleChange}

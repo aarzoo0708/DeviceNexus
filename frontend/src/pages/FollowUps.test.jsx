@@ -1,9 +1,8 @@
 import { jest } from "@jest/globals";
 import { MemoryRouter } from "react-router";
 import { useEffect, useRef } from "react";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { DataProvider, useAppData } from "../contexts/DataContext";
 import {
   initialCustomers,
   initialDevices,
@@ -20,6 +19,7 @@ jest.unstable_mockModule("../services/api", () => ({
 }));
 
 const { get, post, patch } = await import("../services/api");
+const { DataProvider, useAppData } = await import("../contexts/DataContext");
 const { default: FollowUps } = await import("./FollowUps");
 
 const apiData = {
@@ -42,10 +42,16 @@ function CustomerContextProbe({ customers }) {
   return <span data-testid="context-customers">{contextCustomers.map((customer) => customer.name).join(", ")}</span>;
 }
 
+function FollowUpContextProbe() {
+  const { followUps } = useAppData();
+  return <output data-testid="context-follow-up">{JSON.stringify(followUps.find((item) => item.id === "FLP-201"))}</output>;
+}
+
 function renderFollowUps(customers = initialCustomers) {
   return render(
     <DataProvider>
       <CustomerContextProbe customers={customers} />
+      <FollowUpContextProbe />
       <MemoryRouter>
         <FollowUps />
       </MemoryRouter>
@@ -79,6 +85,8 @@ describe("FollowUps page", () => {
       ...target,
       status: "Upcoming",
       dueDate: "2026-12-20",
+      notes: "Server-returned notes",
+      serverMarker: "saved",
     });
 
     renderFollowUps();
@@ -94,6 +102,36 @@ describe("FollowUps page", () => {
       "/followUps/FLP-201",
       expect.objectContaining({ status: "Upcoming" })
     );
+    expect(JSON.parse(screen.getByTestId("context-follow-up").textContent)).toMatchObject({
+      dueDate: "2026-12-20",
+      notes: "Server-returned notes",
+      serverMarker: "saved",
+      customerId: target.customerId,
+    });
+  });
+
+  test("syncs server-returned completion fields into shared context", async () => {
+    const user = userEvent.setup();
+    const target = initialFollowUps[0];
+    patch.mockResolvedValueOnce({
+      ...target,
+      status: "Completed",
+      completedAt: "13 Dec 2026, 10:00 AM",
+      serverMarker: "completed-by-server",
+    });
+    renderFollowUps();
+
+    await screen.findByText(target.id);
+    const cardTitle = await screen.findByText(target.subject);
+    const card = cardTitle.closest("div.panel");
+    await user.click(within(card).getByRole("button", { name: /Done/ }));
+
+    await waitFor(() => expect(JSON.parse(screen.getByTestId("context-follow-up").textContent)).toMatchObject({
+        status: "Completed",
+        completedAt: "13 Dec 2026, 10:00 AM",
+        serverMarker: "completed-by-server",
+        customerId: target.customerId,
+      }));
   });
 
   test("filters service requests and interactions by the selected customer", async () => {

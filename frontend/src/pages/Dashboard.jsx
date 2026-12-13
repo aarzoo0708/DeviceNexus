@@ -9,6 +9,7 @@ import RecentActivity from "../components/dashboard/RecentActivity";
 import QuickActions from "../components/dashboard/QuickActions";
 
 import { calculateWarrantyStatus } from "../components/warranty/WarrantyTableConfig";
+import { getUniqueServiceRequests, SERVICE_REQUEST_STATUSES } from "../utils/serviceRequestStatus";
 
 function Dashboard() {
   const data = useAppData();
@@ -21,14 +22,15 @@ function Dashboard() {
   const serviceRequests = data.serviceRequests;
   const warranties = data.warranties;
 
-  const customerCount = customers.length;
-  const deviceCount = devices.length;
-  const openRequestCount = serviceRequests.filter(
-    (r) => r.status !== "Resolved"
+  const customerCount = customers.filter((customer) => !customer.archivedAt).length;
+  const deviceCount = devices.filter((device) => !device.archivedAt).length;
+  const uniqueRequests = getUniqueServiceRequests(serviceRequests);
+  const openRequestCount = uniqueRequests.filter(
+    (request) => SERVICE_REQUEST_STATUSES.includes(request.status) && request.status !== "Resolved"
   ).length;
-  const activeWarrantyCount = warranties.filter(
+  const activeWarrantyCount = new Set(warranties.filter(
     (w) => calculateWarrantyStatus(w.expiryDate).status === "Active"
-  ).length;
+  ).map((warranty) => warranty.deviceId).filter(Boolean)).size;
 
   return (
     <div className="space-y-6">
@@ -50,7 +52,7 @@ function Dashboard() {
         <StatCard
           title="TOTAL CUSTOMERS"
           value={String(customerCount)}
-          change="Registered customer accounts"
+          change="Active customer accounts"
           icon={<FiUsers size={20} />}
           iconColor="text-blue-500 dark:text-blue-400"
           onClick={() => navigate("/customers")}
@@ -59,7 +61,7 @@ function Dashboard() {
         <StatCard
           title="TOTAL DEVICES"
           value={String(deviceCount)}
-          change="Tracked hardware units"
+          change="Active tracked hardware units"
           icon={<FiCpu size={20} />}
           iconColor="text-sky-500 dark:text-sky-400"
           onClick={() => navigate("/devices")}
