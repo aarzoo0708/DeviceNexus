@@ -3,7 +3,7 @@ import { useState } from "react";
 import { FiX } from "react-icons/fi";
 import Button from "../common/Button/Button";
 
-function AddDeviceModal({ onClose, onSubmit }) {
+function AddDeviceModal({ onClose, onSubmit, isSubmitting = false, submitError = "" }) {
   const data = useAppData();
   const customers = data.customers.filter((customer) => !customer.archivedAt);
 
@@ -22,6 +22,7 @@ function AddDeviceModal({ onClose, onSubmit }) {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (isSubmitting) return;
     const newErrors = {};
 
     if (!newDevice.name.trim()) newErrors.name = "Device name is required.";
@@ -44,7 +45,7 @@ function AddDeviceModal({ onClose, onSubmit }) {
       role="dialog"
       aria-modal="true"
       className="modal-backdrop"
-      onClick={onClose}
+      onClick={isSubmitting ? undefined : onClose}
     >
       <div
         className="w-full max-w-lg max-h-[90dvh] bg-white dark:bg-[#1e293b] rounded-2xl shadow-2xl border border-slate-200 dark:border-[#334155] flex flex-col overflow-hidden"
@@ -58,14 +59,20 @@ function AddDeviceModal({ onClose, onSubmit }) {
             <button
               type="button"
               className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1.5 rounded-lg transition-colors cursor-pointer"
-              onClick={onClose}
+              onClick={isSubmitting ? undefined : onClose}
               aria-label="Close"
+              disabled={isSubmitting}
             >
               <FiX size={18} />
             </button>
           </div>
 
           <div className="p-6 min-h-0 overflow-y-auto space-y-5">
+            {submitError && (
+              <p className="text-sm text-rose-600 dark:text-rose-400" role="alert">
+                {submitError}
+              </p>
+            )}
             {/* Select Customer */}
             <div>
               <label className="field-label">
@@ -216,10 +223,12 @@ function AddDeviceModal({ onClose, onSubmit }) {
           </div>
 
           <div className="shrink-0 px-6 py-4 bg-slate-50 dark:bg-[#111827] border-t border-slate-100 dark:border-[#334155] flex flex-wrap items-center justify-end gap-3">
-            <Button variant="secondary" onClick={onClose}>
+            <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
               Cancel
             </Button>
-            <Button type="submit">Register Device</Button>
+            <Button type="submit" disabled={isSubmitting}>
+              {isSubmitting ? "Registering..." : "Register Device"}
+            </Button>
           </div>
         </form>
       </div>

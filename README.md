@@ -192,6 +192,47 @@ npm run preview
 
 Other available script: `npm run lint`.
 
+### Production deployment (Vercel + Render)
+
+The production configuration keeps the Vite frontend and JSON Server API as separate services. The JSON Server database must live on Render's persistent disk: the service filesystem outside the disk is ephemeral and can be replaced during deploys or restarts.
+
+#### Render JSON Server
+
+The repository-root `render.yaml` defines a Render web service with `frontend/` as its root, `npm ci` as its build command, `npm run server:render` as its start command, and a 1 GB persistent disk mounted at `/var/data`. Create the service from this Blueprint (or enter those same settings in the Render dashboard). A persistent disk requires a paid Render instance. Render supplies `PORT`; the start script binds JSON Server to `0.0.0.0` and writes to `/var/data/db.json`.
+
+On the first start with a newly provisioned/empty disk, the script copies the existing `frontend/db.json` seed to `/var/data/db.json`. It never overwrites a database already on the disk, so later deploys and restarts keep live data. Verify the first deployment logs show `Initialized persistent database...` before using the API. For a deliberate re-seed, take a backup of the disk database first; then replace `/var/data/db.json` with the reviewed seed through an approved maintenance procedure and restart the service. Do not delete or reset the disk to troubleshoot a deployment. The seed includes demo accounts with plaintext sample passwords, so retain demo-only data and credentials.
+
+Render settings:
+
+| Setting | Value |
+| --- | --- |
+| Service type | Web Service |
+| Runtime | Node |
+| Root directory | `frontend` |
+| Build command | `npm ci` |
+| Start command | `npm run server:render` |
+| Persistent disk mount | `/var/data` |
+| Persistent disk size | 1 GB |
+| Bind address and port | `0.0.0.0:$PORT` (provided by Render) |
+
+No production hostname or secret is stored in the repository. Copy the deployed Render service's HTTPS URL from its dashboard for the Vercel setting below.
+
+#### Vercel frontend
+
+Import the repository into Vercel and set the project **Root Directory** to `frontend`. The checked-in `frontend/vercel.json` sets the Vite build command, `dist` output, and SPA route fallback. Add `VITE_API_URL` in Vercel's Environment Variables for each environment that should use the deployed API; set its value to the Render service's HTTPS origin (no endpoint path, for example the URL shown in the Render dashboard). Redeploy after setting or changing it because Vite embeds this value at build time. Do not add credentials or other secrets to a `VITE_` variable; values with that prefix are public in the browser bundle.
+
+Vercel settings:
+
+| Setting | Value |
+| --- | --- |
+| Framework preset | Vite (or Other) |
+| Root directory | `frontend` |
+| Build command | `npm run build` |
+| Output directory | `dist` |
+| Environment variable | `VITE_API_URL` = deployed Render HTTPS origin |
+
+The current app and JSON Server demo API do not implement production authentication, authorization, or database migration/backup controls. The Render disk preserves the JSON file across deploys, but does not provide database transactions or a managed database backup policy; treat the deployment as a persistent demo and arrange separate backups before relying on its data.
+
 ### Demo sign-in
 
 The seeded demo users use the password `demo123`:

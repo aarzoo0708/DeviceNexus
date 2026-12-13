@@ -56,6 +56,8 @@ function Devices() {
       : null) || manualViewingDevice;
   const [editingDevice, setEditingDevice] = useState(null);
   const [notificationMsg, setNotificationMsg] = useState("");
+  const [isSubmittingDevice, setIsSubmittingDevice] = useState(false);
+  const [deviceFormError, setDeviceFormError] = useState("");
 
   useEffect(() => {
     if (location.state?.openAddModal) {
@@ -159,11 +161,14 @@ function Devices() {
 
   // Add Device Handler
   const handleAddDeviceSubmit = async (newDeviceData) => {
+    if (isSubmittingDevice) return;
     const newDevicePayload = {
       ...newDeviceData,
       id: getNextDeviceId(devices),
     };
 
+    setIsSubmittingDevice(true);
+    setDeviceFormError("");
     try {
       const createdDevice = await post("/devices", newDevicePayload);
       setDevices((prev) => [createdDevice, ...prev]);
@@ -172,13 +177,17 @@ function Devices() {
       setErrorMsg("");
       showNotification(`Device ${createdDevice.id} registered successfully.`);
     } catch (err) {
-      setIsAddModalOpen(false);
-      setErrorMsg(err.message || "Failed to register device.");
+      setDeviceFormError(err.message || "Failed to register device. Please try again.");
+    } finally {
+      setIsSubmittingDevice(false);
     }
   };
 
   // Edit Device Handler
   const handleEditDeviceSubmit = async (updatedDeviceData) => {
+    if (isSubmittingDevice) return;
+    setIsSubmittingDevice(true);
+    setDeviceFormError("");
     try {
       const currentDevice = devices.find((entry) => String(entry.id) === String(updatedDeviceData.id));
       const payload = currentDevice?.archivedAt
@@ -196,8 +205,9 @@ function Devices() {
       setErrorMsg("");
       showNotification(`Device ${savedDevice.id} updated successfully.`);
     } catch (err) {
-      setEditingDevice(null);
-      setErrorMsg(err.message || `Failed to update device ${updatedDeviceData.id}.`);
+      setDeviceFormError(err.message || `Failed to update device ${updatedDeviceData.id}. Please try again.`);
+    } finally {
+      setIsSubmittingDevice(false);
     }
   };
 
@@ -327,7 +337,7 @@ function Devices() {
         title="Devices"
         description="Catalog, track hardware specifications, and manage customer device statuses."
         action={
-          <Button onClick={() => setIsAddModalOpen(true)}>
+          <Button onClick={() => { setDeviceFormError(""); setIsAddModalOpen(true); }}>
             <span className="inline-flex items-center gap-1.5">
               <FiPlus size={16} /> Register Device
             </span>
@@ -465,7 +475,9 @@ function Devices() {
       {editingDevice && (
         <EditDeviceModal
           device={editingDevice}
-          onClose={() => setEditingDevice(null)}
+          isSubmitting={isSubmittingDevice}
+          submitError={deviceFormError}
+          onClose={() => { if (!isSubmittingDevice) { setDeviceFormError(""); setEditingDevice(null); } }}
           onSubmit={handleEditDeviceSubmit}
         />
       )}
@@ -473,7 +485,9 @@ function Devices() {
       {/* Add Device Modal */}
       {isAddModalOpen && (
         <AddDeviceModal
-          onClose={() => setIsAddModalOpen(false)}
+          isSubmitting={isSubmittingDevice}
+          submitError={deviceFormError}
+          onClose={() => { if (!isSubmittingDevice) { setDeviceFormError(""); setIsAddModalOpen(false); } }}
           onSubmit={handleAddDeviceSubmit}
         />
       )}

@@ -124,10 +124,6 @@ export function DataProvider({ children }) {
       return { ...entry, dueDate: newDate, ...(newTime ? { dueTime: newTime } : {}), status: "Upcoming", completedAt: null, notes };
     })),
     deleteFollowUp: (id) => update("followUps", (list) => list.filter((entry) => entry.id !== id)),
-    resetAllDemoData: () => {
-      Object.values(collections).forEach(([key]) => localStorage.removeItem(key));
-      setData(Object.fromEntries(Object.entries(collections).map(([name, [, seed]]) => [name, [...seed]])));
-    },
   };
 
   return <DataContext.Provider value={{ ...data, customersLoaded, actions }}>{children}</DataContext.Provider>;

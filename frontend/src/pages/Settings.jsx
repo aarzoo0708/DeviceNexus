@@ -1,4 +1,3 @@
-import { useAppData } from "../contexts/DataContext";
 import { useState } from "react";
 import {
   FiSun,
@@ -17,9 +16,8 @@ import { useTheme } from "../contexts/ThemeContext";
 import { useAuth } from "../contexts/AuthContext";
 
 function Settings() {
-  const data = useAppData();
-    const { theme, setTheme } = useTheme();
-  const { user, resetDemoUser } = useAuth();
+  const { theme, setTheme } = useTheme();
+  const { user } = useAuth();
 
   const [alerts, setAlerts] = useState(() => {
     const saved = localStorage.getItem("devicenexus_alerts_pref");
@@ -37,7 +35,7 @@ function Settings() {
   });
 
   const [successMsg, setSuccessMsg] = useState("");
-  const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
+  const [resetMessage, setResetMessage] = useState("");
 
   const handleSavePreferences = () => {
     localStorage.setItem("devicenexus_alerts_pref", JSON.stringify(alerts));
@@ -47,11 +45,9 @@ function Settings() {
   };
 
   const handleResetData = () => {
-    data.actions.resetAllDemoData();
-    resetDemoUser();
-    setResetConfirmOpen(false);
-    setSuccessMsg("All demo data and user state successfully restored to initial seed!");
-    setTimeout(() => setSuccessMsg(""), 4500);
+    setResetMessage(
+      "Demo data was not reset. JSON Server does not provide an atomic reset across all collections, so no records, cached data, or signed-in user were changed."
+    );
   };
 
   const toggleAlert = (key) => {
@@ -231,35 +227,21 @@ function Settings() {
                 <FiRefreshCw /> Reset All Demo Data
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 max-w-xl leading-relaxed">
-                Restores the initial seed records for customers, devices, warranties, service requests, interactions, and follow-ups. Clears cached browser localStorage state. Useful for resetting test data during demonstrations.
+                A complete reset is unavailable with the current JSON Server setup. Resetting several collections through separate requests could leave partial data if an operation fails.
               </p>
+              {resetMessage && (
+                <p className="mt-3 text-sm text-rose-600 dark:text-rose-400" role="alert">
+                  {resetMessage}
+                </p>
+              )}
             </div>
-            {!resetConfirmOpen ? (
-              <button
-                type="button"
-                className="px-4 py-2 text-xs font-semibold text-rose-600 dark:text-rose-400 border border-rose-300 dark:border-rose-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl cursor-pointer transition-colors whitespace-nowrap self-start"
-                onClick={() => setResetConfirmOpen(true)}
-              >
-                Reset Demo Data
-              </button>
-            ) : (
-              <div className="flex items-center gap-2 self-start">
-                <button
-                  type="button"
-                  className="px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-[#334155] rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
-                  onClick={() => setResetConfirmOpen(false)}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  className="px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-xl cursor-pointer transition-colors shadow-xs"
-                  onClick={handleResetData}
-                >
-                  Confirm Reset
-                </button>
-              </div>
-            )}
+            <button
+              type="button"
+              className="px-4 py-2 text-xs font-semibold text-rose-600 dark:text-rose-400 border border-rose-300 dark:border-rose-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl cursor-pointer transition-colors whitespace-nowrap self-start"
+              onClick={handleResetData}
+            >
+              Reset Demo Data
+            </button>
           </div>
         </div>
       </div>
