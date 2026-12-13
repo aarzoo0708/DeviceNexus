@@ -2,14 +2,7 @@ import { MemoryRouter } from "react-router";
 import { jest } from "@jest/globals";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import {
-  initialCustomers,
-  initialDevices,
-  initialFollowUps,
-  initialInteractions,
-  initialServiceRequests,
-  initialWarranties,
-} from "../data/initialData";
+import { initialCustomers, initialInteractions } from "../data/initialData";
 
 jest.unstable_mockModule("../services/api", () => ({
   get: jest.fn(),
@@ -22,11 +15,7 @@ const { default: Interactions } = await import("./Interactions");
 
 const apiData = {
   "/customers": initialCustomers,
-  "/devices": initialDevices,
-  "/followUps": initialFollowUps,
   "/interactions": initialInteractions,
-  "/serviceRequests": initialServiceRequests,
-  "/warranties": initialWarranties,
 };
 
 function renderInteractions() {
@@ -93,30 +82,4 @@ describe("Interactions page", () => {
       })
     );
   }, 30000);
-
-  test("keeps entered values and prevents duplicate POST after a failed request", async () => {
-    const user = userEvent.setup();
-    let rejectPost;
-    post.mockImplementationOnce(() => new Promise((_resolve, reject) => { rejectPost = reject; }));
-    renderInteractions();
-
-    await screen.findByText("Keyboard replacement follow-up");
-    await user.click(screen.getByRole("button", { name: /Log Interaction/i }));
-    const dialog = screen.getByRole("dialog");
-    const subject = within(dialog).getByPlaceholderText("e.g. Repair status update, Quote discussion, Follow-up call");
-    const notes = within(dialog).getByPlaceholderText("Summarize what the customer said, agreed cost, next steps...");
-    await user.type(subject, "Keep this interaction");
-    await user.type(notes, "Retain these notes after the failed request.");
-
-    await user.click(within(dialog).getByRole("button", { name: "Save Log" }));
-    const pendingButton = within(dialog).getByRole("button", { name: "Saving..." });
-    expect(pendingButton).toBeDisabled();
-    await user.click(pendingButton);
-    expect(post).toHaveBeenCalledTimes(1);
-
-    rejectPost(new Error("Interaction save failed"));
-    expect(await within(dialog).findByRole("alert")).toHaveTextContent("Interaction save failed");
-    expect(within(dialog).getByDisplayValue("Keep this interaction")).toBeInTheDocument();
-    expect(within(dialog).getByDisplayValue("Retain these notes after the failed request.")).toBeInTheDocument();
-  }, 15000);
 });

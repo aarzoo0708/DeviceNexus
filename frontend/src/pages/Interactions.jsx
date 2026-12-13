@@ -21,6 +21,16 @@ import InteractionDetailModal from "../components/interactions/InteractionDetail
 
 const CHANNELS = ["All", "Phone Call", "WhatsApp", "Email", "Service Visit"];
 
+function createInitialFormData(defaultCustomerId = "") {
+  return {
+    customerId: defaultCustomerId,
+    channel: "Phone Call",
+    subject: "",
+    notes: "",
+    staff: "Alex Morgan",
+  };
+}
+
 function getNextInteractionId(interactionList) {
   const maxNumber = interactionList.reduce((max, item) => {
     const match = /^INT-(\d+)$/i.exec(item?.id || "");
@@ -41,7 +51,6 @@ function Interactions() {
   const isLoading = data.collectionStatus.interactions.status === "loading";
   const [mutationError, setMutationError] = useState("");
   const errorMsg = mutationError || data.collectionStatus.interactions.error;
-  const setErrorMsg = setMutationError;
 
   const [searchQuery, setSearchQuery] = useState("");
   const [activeChannel, setActiveChannel] = useState("All");
@@ -52,17 +61,11 @@ function Interactions() {
   const selectedInteraction = interactions.find((item) => item.id === selectedId);
 
   // Form State
-  const [formData, setFormData] = useState({
-    customerId: customers[0]?.id || "",
-    channel: "Phone Call",
-    subject: "",
-    notes: "",
-    staff: "Alex Morgan",
-  });
+  const [formData, setFormData] = useState(() => createInitialFormData(customers[0]?.id || ""));
   const [formErrors, setFormErrors] = useState({});
 
   const handleRetryFetch = () => {
-    setErrorMsg("");
+    setMutationError("");
     data.retryCollection("interactions");
   };
 
@@ -152,14 +155,8 @@ function Interactions() {
       data.actions.addInteraction(createdInteraction);
       setIsModalOpen(false);
       setFormErrors({});
-      setErrorMsg("");
-      setFormData({
-        customerId: customers[0]?.id || "",
-        channel: "Phone Call",
-        subject: "",
-        notes: "",
-        staff: "Alex Morgan",
-      });
+      setMutationError("");
+      setFormData(createInitialFormData(customers[0]?.id || ""));
     } catch (err) {
       setSubmitError(err.message || "Failed to log interaction.");
     } finally {

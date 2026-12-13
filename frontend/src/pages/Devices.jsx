@@ -13,6 +13,18 @@ import ViewDeviceModal from "../components/devices/ViewDeviceModal";
 import EditDeviceModal from "../components/devices/EditDeviceModal";
 import AddDeviceModal from "../components/devices/AddDeviceModal";
 
+const STATUS_BADGE_VARIANTS = {
+  Active: "success",
+  Inactive: "default",
+  Retired: "danger",
+};
+
+const WARRANTY_BADGE_VARIANTS = {
+  Active: "success",
+  "Expiring Soon": "warning",
+  Expired: "danger",
+};
+
 function getNextDeviceId(deviceList) {
   const maxNumber = deviceList.reduce((max, item) => {
     const match = /^DEV-(\d+)$/i.exec(item?.id || "");
@@ -38,7 +50,6 @@ function Devices() {
   const isLoading = data.collectionStatus.devices.status === "loading";
   const [mutationError, setMutationError] = useState("");
   const errorMsg = mutationError || data.collectionStatus.devices.error;
-  const setErrorMsg = setMutationError;
 
   // Local filter states
   const [searchQuery, setSearchQuery] = useState("");
@@ -68,7 +79,7 @@ function Devices() {
   }, [location, navigate]);
 
   const handleRetryFetch = () => {
-    setErrorMsg("");
+    setMutationError("");
     data.retryCollection("devices");
   };
 
@@ -84,31 +95,8 @@ function Devices() {
   };
 
   // Badge Variant Helpers
-  const getStatusBadgeVariant = (status) => {
-    switch (status) {
-      case "Active":
-        return "success";
-      case "Inactive":
-        return "default";
-      case "Retired":
-        return "danger";
-      default:
-        return "default";
-    }
-  };
-
-  const getWarrantyBadgeVariant = (warranty) => {
-    switch (warranty) {
-      case "Active":
-        return "success";
-      case "Expiring Soon":
-        return "warning";
-      case "Expired":
-        return "danger";
-      default:
-        return "default";
-    }
-  };
+  const getStatusBadgeVariant = (status) => STATUS_BADGE_VARIANTS[status] || "default";
+  const getWarrantyBadgeVariant = (warranty) => WARRANTY_BADGE_VARIANTS[warranty] || "default";
 
   // Filter Logic
   const filteredDevices = devices.filter((device) => {
@@ -145,7 +133,7 @@ function Devices() {
       const createdDevice = await post("/devices", newDevicePayload);
       data.actions.addDevice(createdDevice);
       setIsAddModalOpen(false);
-      setErrorMsg("");
+      setMutationError("");
       showNotification(`Device ${createdDevice.id} registered successfully.`);
     } catch (err) {
       setDeviceFormError(err.message || "Failed to register device. Please try again.");
@@ -170,7 +158,7 @@ function Devices() {
       );
       data.actions.updateDevice(savedDevice);
       setEditingDevice(null);
-      setErrorMsg("");
+      setMutationError("");
       showNotification(`Device ${savedDevice.id} updated successfully.`);
     } catch (err) {
       setDeviceFormError(err.message || `Failed to update device ${updatedDeviceData.id}. Please try again.`);
@@ -179,45 +167,59 @@ function Devices() {
     }
   };
 
-  // Delete / Retire Device Handler
+  // Retire or Archive Device Handler
   const handleDeleteOrRetire = async (device) => {
     const hasActiveRequests = serviceRequests.some(
       (r) => r.deviceId === device.id && r.status !== "Resolved"
     );
 
     if (hasActiveRequests) {
-      if (
-        window.confirm(
-          `Device ${device.id} has active service requests pending resolution. Mark device as 'Retired' instead of archiving?`
-        )
-      ) {
-        try {
-          const retiredDevice = await patch(
-            `/devices/${encodeURIComponent(device.id)}`,
-            { status: "Retired" }
-          );
-          data.actions.retireDevice(retiredDevice);
-          setErrorMsg("");
-          showNotification(`Device ${device.id} has been marked as Retired.`);
-        } catch (err) {
-          setErrorMsg(err.message || `Failed to retire device ${device.id}.`);
-        }
+      const confirmed = window.confirm(
+        `Device ${device.id} has active service requests pending resolution. Mark device as 'Retired' instead of archiving?`
+      );
+      if (!confirmed) return;
+
+      try {
+        const retiredDevice = await patch(
+          `/devices/${encodeURIComponent(device.id)}`,
+          { status: "Retired" }
+        );
+        data.actions.retireDevice(retiredDevice);
+        setMutationError("");
+        showNotification(`Device ${device.id} has been marked as Retired.`);
+      } catch (err) {
+        setMutationError(err.message || `Failed to retire device ${device.id}.`);
       }
-    } else {
-      if (window.confirm(`Archive device ${device.id}? This preserves the device and all related history; it will not be permanently deleted.`)) {
-        try {
-          const archivedDevice = await patch(`/devices/${encodeURIComponent(device.id)}`, { archivedAt: new Date().toISOString() });
-          if (!archivedDevice || String(archivedDevice.id) !== String(device.id)) {
-            throw new Error("The server did not return the archived device.");
-          }
-          data.actions.archiveDevice(archivedDevice);
-          setErrorMsg("");
-          showNotification(`Device ${device.id} archived successfully.`);
-        } catch (err) {
-          setErrorMsg(err.message || `Failed to archive device ${device.id}.`);
-        }
-      }
+      return;
     }
+
+    const confirmed = window.confirm(
+      `Archive device ${device.id}? This preserves the device and all related history; it will not be permanently deleted.`
+    );
+    if (!confirmed) return;
+
+    try {
+      const archivedDevice = await patch(
+        `/devices/${encodeURIComponent(device.id)}`,
+        { archivedAt: new Date().toISOString() }
+      );
+      if (!archivedDevice || String(archivedDevice.id) !== String(device.id)) {
+        throw new Error("The server did not return the archived device.");
+      }
+      data.actions.archiveDevice(archivedDevice);
+      setMutationError("");
+      showNotification(`Device ${device.id} archived successfully.`);
+    } catch (err) {
+      setMutationError(err.message || `Failed to archive device ${device.id}.`);
+    }
+  };
+
+  const closeViewModal = () => {
+    setManualViewingDevice(null);
+    if (!requestedDeviceId) return;
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete("device");
+    setSearchParams(nextParams, { replace: true });
   };
 
   // Columns definition for DataTable component
@@ -411,22 +413,10 @@ function Devices() {
       {viewingDevice && (
         <ViewDeviceModal
           device={viewingDevice}
-          onClose={() => {
-            setManualViewingDevice(null);
-            if (requestedDeviceId) {
-              const nextParams = new URLSearchParams(searchParams);
-              nextParams.delete("device");
-              setSearchParams(nextParams, { replace: true });
-            }
-          }}
+          onClose={closeViewModal}
           onEdit={() => {
             setEditingDevice({ ...viewingDevice });
-            setManualViewingDevice(null);
-            if (requestedDeviceId) {
-              const nextParams = new URLSearchParams(searchParams);
-              nextParams.delete("device");
-              setSearchParams(nextParams, { replace: true });
-            }
+            closeViewModal();
           }}
           getStatusBadgeVariant={getStatusBadgeVariant}
           getWarrantyBadgeVariant={getWarrantyBadgeVariant}

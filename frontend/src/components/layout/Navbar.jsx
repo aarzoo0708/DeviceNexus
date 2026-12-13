@@ -102,6 +102,15 @@ function Navbar({ onToggleSidebar }) {
     setIsNotificationOpen(false);
   };
 
+  const syncNotificationsFromServer = async () => {
+    try {
+      const latest = await get("/notifications");
+      if (Array.isArray(latest)) setNotifications(latest);
+    } catch {
+      // Keep current state and error message visible for retry
+    }
+  };
+
   const handleMarkAllAsRead = async () => {
     const unreadItems = notifications.filter((n) => n.unread);
     if (unreadItems.length === 0) return;
@@ -121,12 +130,7 @@ function Navbar({ onToggleSidebar }) {
       setNotificationsError(
         err.message || "Failed to mark all notifications as read."
       );
-      try {
-        const latest = await get("/notifications");
-        if (Array.isArray(latest)) setNotifications(latest);
-      } catch {
-        // Keep current state and error message visible for retry
-      }
+      await syncNotificationsFromServer();
     }
   };
 
@@ -143,12 +147,7 @@ function Navbar({ onToggleSidebar }) {
       setNotificationsError("");
     } catch (err) {
       setNotificationsError(err.message || "Failed to clear notifications.");
-      try {
-        const latest = await get("/notifications");
-        if (Array.isArray(latest)) setNotifications(latest);
-      } catch {
-        // Keep current state and error message visible for retry
-      }
+      await syncNotificationsFromServer();
     }
   };
 
