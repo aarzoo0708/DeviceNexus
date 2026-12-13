@@ -1,115 +1,89 @@
-﻿# DeviceNexus
+# DeviceNexus
 
-**DeviceNexus is an Electronics After-Sales Lifecycle Management System** for coordinating customer support after a device is purchased. It brings customer and device records, service work, warranty coverage, communications, and reminders into one workspace. The project demonstrates how an after-sales team can follow a device from customer registration through repair, warranty support, and follow-up.
+### Electronics After-Sales Lifecycle Management
 
-The application is a React single-page app. Its demo API is JSON Server backed by `frontend/db.json`; it is not a production backend.
+DeviceNexus brings customer, device, warranty, service, and follow-up records into one workspace. It helps an electronics after-sales team keep service history connected to the customer and device it belongs to, track repair requests, and manage warranty coverage and callbacks.
+
+**Key capabilities:** customer and device records · service-request tracking · warranty management · customer interactions · notifications · follow-up reminders
+
+[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)](https://react.dev/)
+[![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)](https://vite.dev/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![JSON Server](https://img.shields.io/badge/JSON_Server-0.17.4-000000)](https://github.com/typicode/json-server)
+[![Jest](https://img.shields.io/badge/Jest-30-C21325?logo=jest&logoColor=white)](https://jestjs.io/)
 
 ## Table of Contents
 
-- [Project Overview](#project-overview)
-- [Features and Modules](#features-and-modules)
+- [Live Demo](#live-demo)
+- [Features](#features)
 - [Technology Stack](#technology-stack)
 - [Project Architecture](#project-architecture)
-- [Installation and Setup](#installation-and-setup)
-- [API Documentation](#api-documentation)
+- [Team Contributions](#team-contributions)
+- [Getting Started](#getting-started)
+- [API Reference](#api-reference)
 - [Data Integrity and Business Logic](#data-integrity-and-business-logic)
-- [Testing and Verification](#testing-and-verification)
-- [Future Improvements](#future-improvements)
-- [Team](#team)
+- [Testing and Quality](#testing-and-quality)
+- [Deployment](#deployment)
+- [Known Limitations and Future Work](#known-limitations-and-future-work)
 
-## Project Overview
+## Live Demo
 
-DeviceNexus supports common electronics after-sales workflows:
+- **Frontend:** A Vercel deployment URL is not present in the checked-in repository or its deployment documentation. The live URL could not be verified, so it is not listed here.
+- **Backend API:** [https://devicenexus-api.onrender.com](https://devicenexus-api.onrender.com)
+- **Source repository:** [github.com/aarzoo0708/DeviceNexus](https://github.com/aarzoo0708/DeviceNexus)
 
-1. Sign in to the workspace and review operational summaries.
-2. Create customer profiles and register devices with customer, model, and serial-number details.
-3. Log interactions and open service requests for a customer's device.
-4. Track service-request status and its timeline, review warranty coverage, and schedule follow-ups.
-5. Return to customer and device records to review their retained service history.
+The backend runs on Render Free. Free services can spin down after inactivity, and their ephemeral files can be lost after spin-down, restart, or redeployment. The API initializes from the demo seed when the service starts, so changes made to live demo data may reset.
 
-The project addresses fragmented service records and follow-up work by connecting those records with customer and device IDs. It is intended for a college project and portfolio demonstration. Authentication and JSON Server are demonstration implementations, not production security or infrastructure.
+## Features
 
-## Features and Modules
+| Module | Implemented functionality |
+| --- | --- |
+| **Authentication and Login** | Looks up accounts in the JSON Server `users` collection, supports demo account registration, protects workspace routes, and keeps a sanitized signed-in user in browser storage. This is demonstration authentication, not a secure identity system. |
+| **Dashboard and analytics** | Shows customer, device, service-request, and warranty summaries, service status pipeline, warranty alerts, recent activity, and shortcuts using loaded application data. |
+| **Customer Management** | Search and view customers, add and edit records, inspect related devices and service history, and archive customers with an `archivedAt` timestamp. |
+| **Device Management** | Register, search, view, and edit devices; track customer and warranty relationships; archive devices when allowed; and retire devices with unresolved service requests. |
+| **Interactions** | Log customer communications, including phone, WhatsApp, email, and service visits, linked to a customer. |
+| **Notifications** | View notifications, mark them read, dismiss an individual item, or clear the list. |
+| **Service Requests** | Create and search requests, filter by status, inspect details, and update status. Status changes add an entry to the request timeline. |
+| **Warranty Management** | Register and view warranties, calculate status from expiry dates, and extend coverage. |
+| **Follow-ups and reminders** | Schedule follow-ups linked to a customer and optionally a request or interaction; complete or reschedule them. |
+| **Profile Management** | Load and edit the signed-in user's profile. A successful profile update is sent to the API before the local session is updated. |
+| **Settings** | Change the theme and save alert/display preferences in browser storage. The reset control reports that a full reset was not run because JSON Server cannot reset collections atomically. |
 
-- **Authentication and Login:** Sign in against the `users` collection, create demo accounts, preserve a sanitized session in browser `localStorage`, and protect workspace routes. The login page includes preset demo account shortcuts.
-- **Dashboard and analytics:** Displays customer, device, open-request, and active-warranty KPIs; a service-request status pipeline; warranty alerts; recent activity; and shortcuts. Values are derived from records loaded into `DataContext`.
-- **Customer Management:** List/search customers, create profiles, view related devices and service-request history, edit customer details, and archive a customer.
-- **Device Management:** Register, view, and edit devices; track device status and warranty; and archive devices. Devices with unresolved service requests are marked **Retired** instead of archived.
-- **Interactions:** Record customer communications by phone, WhatsApp, email, or service visit.
-- **Notifications:** View notifications, mark them read, dismiss one, or clear the notification list.
-- **Service Requests:** Create and search tickets, filter by status, inspect request details, and update status with a timeline entry.
-- **Warranty Management:** Register and view warranty records, calculate status from expiry dates, and extend a warranty.
-- **Follow-ups and reminders:** Schedule customer follow-ups linked to a service request, interaction, or general reminder; complete or reschedule them.
-- **User Profile and Settings:** Fetch and edit the signed-in user's profile; choose a theme and save workspace preferences. Settings also provides a demo-data reset action.
+Customer and device archiving is a soft archive: it records `archivedAt` without deleting the entity or rewriting its historical relationships. Archived entities are excluded from new-record selectors; existing historical records remain linked. If a device has an unresolved service request, the app retires the device rather than archiving it.
 
-**Archiving:** Customers and devices receive an `archivedAt` timestamp instead of being permanently deleted through the application. Their records and historical relationships remain available. Archived customers and devices are omitted from new-record selection dropdowns. The customer’s business `status` field remains separate from the archive marker.
+Forms validate input before sending requests. Create dialogs for interactions, service requests, warranties, and follow-ups preserve entered values when the API request fails so the user can correct or retry. Collection views provide loading and error states, and retry controls where implemented.
 
 ## Technology Stack
 
-| Area | Technologies present in the project |
+| Category | Technologies used |
 | --- | --- |
-| Frontend | React 19, JSX, Vite 8 |
-| Routing | React Router 8 |
-| Styling | Tailwind CSS 4 through `@tailwindcss/vite`, project CSS, CSS Modules, Inter web font |
-| API client | Axios, wrapped by `frontend/src/services/api.js` |
-| Demo backend | JSON Server 0.17.4 |
-| Data/state | React Context (`DataContext`, `AuthContext`, `ThemeContext`), React component state, browser `localStorage`, JSON file storage in `db.json` |
-| Tests | Jest 30, `jest-environment-jsdom`, React Testing Library, `user-event`, Babel |
-| Icons | `react-icons` |
-| Code checks | ESLint 10 |
-
-There is no charting library in the dependencies; Dashboard analytics and status summaries are derived and rendered by the application components.
+| Frontend | React 19, JavaScript, JSX, Vite 8 |
+| Backend/API | JSON Server 0.17.4; Axios client in the frontend |
+| Data storage | `frontend/db.json` for local JSON Server; Render Free runtime uses an ephemeral copy initialized from that seed; browser `localStorage` stores client-side collection cache, preferences, and sanitized session |
+| Routing and state | React Router 8, React Context (`DataContext`, `AuthContext`, `ThemeContext`), React component state |
+| Styling and icons | Tailwind CSS 4 via `@tailwindcss/vite`, CSS, CSS Modules, `react-icons` |
+| Testing | Jest 30, `jest-environment-jsdom`, React Testing Library, `user-event`, Babel transforms |
+| Development tools | ESLint 10, Vite, npm |
+| Deployment | Vercel for the Vite frontend; Render Free for the JSON Server API |
 
 ## Project Architecture
-
-### Folder responsibilities
-
-- `src/components/` contains shared controls and module-specific forms, dialogs, tables, and Dashboard sections.
-- `src/pages/` contains routed pages and their Jest tests.
-- `src/contexts/` shares business data, the authenticated demo session, and theme state.
-- `src/services/api.js` configures the Axios client and exports `get`, `post`, `put`, `patch`, and `del` helpers. Its base URL comes from `VITE_API_URL`, defaulting to `http://localhost:3001`.
-- `src/hooks/useJsonCollection.js` loads JSON Server collections with loading, error, retry, and request-abort handling.
-- `src/utils/` contains validation, date formatting, and sequential ID generation helpers. `idGenerator.js` is used for service requests, warranties, and follow-ups.
-- `src/data/initialData.js` contains fallback/reset demo records.
-- `db.json` is the watched JSON Server database file. Its top-level arrays become API collections.
-- Jest, Babel, ESLint, and Vite configuration files live in `frontend/`.
-
-### Repository tree
 
 ```text
 DeviceNexus/
 ├── README.md
+├── render.yaml
 └── frontend/
     ├── db.json
     ├── package.json
     ├── package-lock.json
+    ├── vercel.json
     ├── vite.config.js
-    ├── babel.config.cjs
-    ├── jest.config.cjs
-    ├── jest.setup.cjs
-    ├── eslint.config.js
-    ├── index.html
+    ├── scripts/
+    │   └── start-render-server.js
     ├── public/
     │   └── favicon.svg
     └── src/
-        ├── main.jsx
-        ├── router.jsx
-        ├── index.css
-        ├── contexts/
-        │   ├── AuthContext.jsx
-        │   ├── DataContext.jsx
-        │   └── ThemeContext.jsx
-        ├── data/
-        │   └── initialData.js
-        ├── hooks/
-        │   └── useJsonCollection.js
-        ├── services/
-        │   └── api.js
-        ├── utils/
-        │   ├── dateFormat.js
-        │   ├── idGenerator.js
-        │   ├── idGenerator.test.js
-        │   └── validation.js
         ├── components/
         │   ├── common/
         │   ├── customers/
@@ -120,210 +94,151 @@ DeviceNexus/
         │   ├── layout/
         │   ├── serviceRequests/
         │   └── warranty/
-        └── pages/
-            ├── AddCustomer.jsx
-            ├── CustomerDetails.jsx and CustomerDetails.test.jsx
-            ├── Customers.jsx and Customers.test.jsx
-            ├── Dashboard.jsx
-            ├── Devices.jsx and Devices.test.jsx
-            ├── FollowUps.jsx and FollowUps.test.jsx
-            ├── Interactions.jsx and Interactions.test.jsx
-            ├── Login.jsx and Login.test.jsx
-            ├── NotFound.jsx
-            ├── Profile.jsx and Profile.test.jsx
-            ├── ServiceRequests.jsx and ServiceRequests.test.jsx
-            ├── Settings.jsx and Settings.test.jsx
-            └── Warranty.jsx and Warranty.test.jsx
+        ├── contexts/
+        ├── data/
+        ├── hooks/
+        ├── pages/
+        ├── services/
+        ├── utils/
+        ├── __mocks__/
+        ├── main.jsx
+        ├── router.jsx
+        └── index.css
 ```
 
-`main.jsx` composes the theme, data, and authentication providers with the router. `router.jsx` defines the login route and protected workspace routes, using lazy page imports and `Suspense` loading.
+- `frontend/src/components/` contains shared interface elements and module-specific forms, detail views, filters, and dashboard sections.
+- `frontend/src/pages/` contains the routed screens. Page-level Jest tests are alongside applicable pages.
+- `frontend/src/contexts/` contains shared data, authentication, and theme state providers.
+- `frontend/src/services/` contains the Axios API client and shared request helpers. Its base URL uses `VITE_API_URL`, falling back to `http://localhost:3001`.
+- `frontend/src/utils/` contains validation, date formatting, and sequential ID helpers. `idGenerator.test.js` tests ID generation.
+- `frontend/src/data/` contains client-side initial/fallback data.
+- `frontend/src/hooks/` contains `useJsonCollection`, which loads a collection and tracks loading, error, and retry state.
+- `frontend/src/__mocks__/` contains the CSS module mock used by Jest.
+- `frontend/db.json` is the local JSON Server database and the committed seed copied by the Render startup script. It is not modified by that script.
+- `frontend/scripts/start-render-server.js` creates an ephemeral runtime copy of the seed and starts JSON Server for Render.
+- There is no `frontend/src/assets/` directory in the current repository; the favicon is in `frontend/public/`.
 
-## Installation and Setup
+`main.jsx` composes the theme, data, and authentication providers around the router. `router.jsx` defines the login page and protected workspace routes, with lazy-loaded pages.
 
-### 1. Clone and install
+## Team Contributions
+
+The responsibility mapping below reflects the confirmed team assignments. The listed paths show where the related functionality exists in the repository; they are implementation references and are not intended to claim authorship beyond those confirmed responsibilities.
+
+| Member | Main Responsibilities | Key Implementation Details | Important Files |
+| --- | --- | --- | --- |
+| **Member 1 — Aarzoo** | Customer Management; Profile Management; Settings shared with Member 3; testing for assigned modules; customer-related API integration and UI functionality | Customer list, detail, create, edit, and archive flows; customer-related API requests; profile reads and updates; workspace preferences. Settings work is shared with Member 3. | `frontend/src/pages/Customers.jsx`, `frontend/src/pages/AddCustomer.jsx`, `frontend/src/pages/CustomerDetails.jsx`, `frontend/src/pages/Customers.test.jsx`, `frontend/src/pages/CustomerDetails.test.jsx`, `frontend/src/components/customers/`, `frontend/src/pages/Profile.jsx`, `frontend/src/pages/Profile.test.jsx`, `frontend/src/pages/Settings.jsx`, `frontend/src/pages/Settings.test.jsx`, `frontend/src/services/api.js` |
+| **Member 2 — Khwaish** | Devices Management; Interactions Management; Notifications Management; JSON Server implementation; backend setup and configuration; database seed data and collection integration; API integration for assigned modules | Implemented the JSON Server backend setup. The local server command, database collections and seed, and Render startup configuration connect the app's assigned modules to the backend. Notifications are implemented in the shared navigation UI; there is no separate `Notifications.jsx` page. | `frontend/src/pages/Devices.jsx`, `frontend/src/pages/Devices.test.jsx`, `frontend/src/components/devices/`, `frontend/src/pages/Interactions.jsx`, `frontend/src/pages/Interactions.test.jsx`, `frontend/src/components/interactions/`, `frontend/src/components/layout/Navbar.jsx`, `frontend/src/components/layout/Navbar.test.jsx`, `frontend/src/components/layout/NotificationDropdown.jsx`, `frontend/db.json`, `frontend/package.json`, `frontend/scripts/start-render-server.js`, `render.yaml`, `frontend/src/services/api.js` |
+| **Member 3 — Lovish** | Service Request Management; Warranty Management; Follow-up Management; Authentication; Login and Signup; Protected Routes and authentication/session flow; Settings shared with Member 1 | Implemented authentication and protected-route functionality, including login, account registration, session handling, and access protection for workspace routes. Also owns service-request, warranty, and follow-up workflows. Settings work is shared with Member 1. | `frontend/src/pages/Login.jsx`, `frontend/src/pages/Login.test.jsx`, `frontend/src/contexts/AuthContext.jsx`, `frontend/src/components/common/ProtectedRoute/ProtectedRoute.jsx`, `frontend/src/components/common/ProtectedRoute/ProtectedRoute.test.jsx`, `frontend/src/router.jsx`, `frontend/src/pages/ServiceRequests.jsx`, `frontend/src/pages/ServiceRequests.test.jsx`, `frontend/src/components/serviceRequests/`, `frontend/src/pages/Warranty.jsx`, `frontend/src/pages/Warranty.test.jsx`, `frontend/src/components/warranty/`, `frontend/src/pages/FollowUps.jsx`, `frontend/src/pages/FollowUps.test.jsx`, `frontend/src/components/followUps/`, `frontend/src/pages/Settings.jsx`, `frontend/src/pages/Settings.test.jsx` |
+
+**Shared team contributions:** overall frontend-backend integration; `DataContext` integration and synchronization; relationships across customers, devices, service requests, warranties, interactions, and follow-ups; testing and debugging across modules; deployment preparation and project integration. Relevant files include `frontend/src/contexts/DataContext.jsx`, `frontend/src/services/api.js`, `frontend/src/router.jsx`, `frontend/package.json`, `frontend/db.json`, `frontend/scripts/start-render-server.js`, `render.yaml`, and `frontend/vercel.json`.
+
+## Getting Started
+
+### Prerequisites
+
+- Node.js compatible with the installed Vite version (Node.js 20.19+ or 22.12+).
+- npm, included with Node.js.
+- Windows PowerShell or another terminal.
+
+### Install and run locally
+
+Clone the repository and enter the frontend project directory:
 
 ```powershell
-git clone <repository-url>
+git clone https://github.com/aarzoo0708/DeviceNexus.git
 cd DeviceNexus\frontend
-npm install
+npm.cmd install
 ```
 
-Replace `<repository-url>` with the repository's clone URL. Install dependencies from `frontend/`, where the project `package.json` and lockfile are located.
+Start the JSON Server in the first terminal. This existing local command watches `frontend/db.json` and serves the API on port 3001:
 
-### 2. Configure the API URL (optional)
+```powershell
+npm.cmd run server
+```
 
-No environment variable is required for local development. The API defaults to `http://localhost:3001`. To use a different JSON Server URL, set `VITE_API_URL` before starting Vite:
+In a second terminal, enter `DeviceNexus\frontend` and start Vite:
+
+```powershell
+cd DeviceNexus\frontend
+npm.cmd run dev
+```
+
+Open the local URL printed by Vite (normally `http://localhost:5173`). The API base URL defaults to `http://localhost:3001`, so no local environment variable is required. To override it in PowerShell, set the variable before starting Vite:
 
 ```powershell
 $env:VITE_API_URL = "http://localhost:3001"
+npm.cmd run dev
 ```
 
-Vite environment variables are embedded when the frontend starts/builds. Run JSON Server at the matching API address.
-
-### 3. Start the backend and frontend
-
-Use **two terminals**, both in `DeviceNexus\frontend`.
-
-**Terminal 1 — JSON Server** (configured port `3001`):
+Run tests and create a production build from `frontend/`:
 
 ```powershell
-npm run server
+npm.cmd test -- --runInBand
+npm.cmd run build
 ```
 
-This runs `json-server --watch db.json --port 3001 --foreignKeySuffix _id`.
+Other package scripts are `npm run lint` and `npm run preview` (the latter serves a previously built `dist/` directory). `npm.cmd` is used above for compatibility with PowerShell configurations that block the `npm.ps1` shim.
 
-**Terminal 2 — Vite** (Vite's default development port, normally `5173`):
+## API Reference
 
-```powershell
-npm run dev
-```
+The frontend uses JSON Server collection endpoints. Methods below list the operations used by the application, not every generic method JSON Server may expose.
 
-Open the local URL printed by Vite. Keep JSON Server running while using API-connected modules.
-
-### 4. Tests and production build
-
-Run these commands from `frontend/`:
-
-```powershell
-npm test -- --runInBand
-npm run build
-npm run preview
-```
-
-Other available script: `npm run lint`.
-
-### Production deployment (Vercel + Render)
-
-The deployment keeps the Vite frontend and JSON Server API as separate services. The Render API uses the Free instance plan and an ephemeral runtime database; it does not require a paid disk or database.
-
-#### Render JSON Server
-
-The repository-root `render.yaml` defines a Free Render web service with `frontend/` as its root, `npm ci` as its build command, and `npm run server:render` as its start command. Create the service from this Blueprint or enter those settings in the Render dashboard. Render supplies `PORT`; the start script binds JSON Server to `0.0.0.0` and writes a runtime copy of the database to a unique directory under the operating system's temporary directory.
-
-Every fresh service process initializes its own runtime database from the committed `frontend/db.json`. The local seed file is only read, never changed. The runtime file is created once at startup with exclusive file creation, and JSON Server updates that runtime copy for the remainder of the process session. **Render Free uses ephemeral storage: data can reset after spin-down, restart, or redeployment.** Treat API writes as temporary demo data; do not rely on them being retained. The seed includes demo accounts with plaintext sample passwords, so retain demo-only data and credentials.
-
-Render settings:
-
-| Setting | Value |
-| --- | --- |
-| Service type | Web Service |
-| Runtime | Node |
-| Instance plan | Free |
-| Root directory | `frontend` |
-| Build command | `npm ci` |
-| Start command | `npm run server:render` |
-| Bind address and port | `0.0.0.0:$PORT` (provided by Render) |
-
-No production hostname or secret is stored in the repository. Copy the deployed Render service's HTTPS URL from its dashboard for the Vercel setting below.
-
-#### Vercel frontend
-
-Import the repository into Vercel and set the project **Root Directory** to `frontend`. The checked-in `frontend/vercel.json` sets the Vite build command, `dist` output, and SPA route fallback. Add `VITE_API_URL` in Vercel's Environment Variables for each environment that should use the deployed API; set its value to the Render service's HTTPS origin (no endpoint path, for example the URL shown in the Render dashboard). Redeploy after setting or changing it because Vite embeds this value at build time. Do not add credentials or other secrets to a `VITE_` variable; values with that prefix are public in the browser bundle.
-
-Vercel settings:
-
-| Setting | Value |
-| --- | --- |
-| Framework preset | Vite (or Other) |
-| Root directory | `frontend` |
-| Build command | `npm run build` |
-| Output directory | `dist` |
-| Environment variable | `VITE_API_URL` = deployed Render HTTPS origin |
-
-The current app and JSON Server demo API do not implement production authentication or authorization. The Free deployment has no persistent database storage; its runtime data may reset after spin-down, restart, or redeployment. No paid disk or paid database is configured or required.
-
-### Demo sign-in
-
-The seeded demo users use the password `demo123`:
-
-| Name | Role | Email |
+| Endpoint | Methods used | Application operations |
 | --- | --- | --- |
-| Alex Morgan | Service Manager | `alex.morgan@devicenexus.io` |
-| Sameer Verma | Senior Technician | `sameer.verma@devicenexus.io` |
-| Aman Gupta | Display Specialist | `aman.gupta@devicenexus.io` |
-| Priya Nair | Support Executive | `priya.nair@devicenexus.io` |
-
-These are sample credentials only. JSON Server stores demo passwords as plain JSON data, and the app has no production-grade authentication/authorization layer. Do not use real credentials.
-
-## API Documentation
-
-**Base URL:** `http://localhost:3001` by default. The routes below describe operations the frontend currently uses. JSON Server itself exposes generic REST operations for its collections, but an HTTP method being available on the server does not mean the app has a corresponding UI workflow.
-
-| Collection / endpoint | Implemented application operations | Notes |
-| --- | --- | --- |
-| `/customers` | `GET`, `POST`, `PUT`, `PATCH` | List/create/edit customers. `PATCH /customers/:id` sets `archivedAt` for archive; the app does not permanently delete customers. |
-| `/devices` | `GET`, `POST`, `PUT`, `PATCH` | List/register/edit; `PATCH` updates status for retirement or sets `archivedAt`. The app does not permanently delete devices. |
+| `/customers` | `GET`, `POST`, `PUT`, `PATCH` | List and create customers, replace an edited customer, and set `archivedAt` using `PATCH /customers/:id`. |
+| `/devices` | `GET`, `POST`, `PUT`, `PATCH` | List/register/edit devices; patch status for retirement or set `archivedAt` for archive. |
 | `/interactions` | `GET`, `POST` | List and log customer interactions. |
-| `/notifications` | `GET`, `PATCH`, `DELETE` | Read notifications, mark read via PATCH, dismiss one or clear all via DELETE. |
-| `/serviceRequests` | `GET`, `POST`, `PATCH` | List/create requests; status updates PATCH the status and timeline. |
-| `/warranties` | `GET`, `POST`, `PATCH` | List/register; PATCH is used to extend/update a warranty. |
-| `/followUps` | `GET`, `POST`, `PATCH` | List/schedule; PATCH completes or reschedules a follow-up. |
-| `/users` | `GET`, `POST` | Authentication looks up users by email; account registration creates a user. |
-| `/users/:id` | `GET`, `PATCH` | Profile fetch and partial update. The profile update payload contains editable fields and does not replace the stored password. |
+| `/notifications` | `GET`, `PATCH`, `DELETE` | Load notifications, mark them read, dismiss one, or clear notifications. |
+| `/serviceRequests` | `GET`, `POST`, `PATCH` | Load and create requests; patch status and timeline after a status change. |
+| `/warranties` | `GET`, `POST`, `PATCH` | Load/register warranties and patch warranty details when extending coverage. |
+| `/followUps` | `GET`, `POST`, `PATCH` | Load/schedule follow-ups and patch completion or rescheduling details. |
+| `/users` | `GET`, `POST` | Look up accounts by email and create a demo account. |
+| `/users/:id` | `GET`, `PATCH` | Fetch a profile and patch editable profile fields. The profile update does not replace the stored password. |
 
-All JSON Server collections also support the server's generic `GET /:id`, `PUT`, `PATCH`, and `DELETE` routes. Except where noted in the table, those generic routes are not used as application workflows.
-
-Examples:
+For local examples, start the JSON Server first:
 
 ```powershell
 Invoke-RestMethod http://localhost:3001/customers
 Invoke-RestMethod http://localhost:3001/serviceRequests
-Invoke-RestMethod http://localhost:3001/users/USR-001
 ```
-
-For mutations, prefer the application or disposable records. Do not run example `DELETE` requests against seeded data.
 
 ## Data Integrity and Business Logic
 
-### Data flow and synchronization
+- **Context synchronization:** `DataContext` initializes customers, devices, service requests, warranties, interactions, and follow-ups from browser storage, then requests the server collections. Successful mutations update view state and Context where integrated. The current Context collections are saved to `localStorage`; this is client-side state, not cross-client synchronization.
+- **Service request timeline:** a status update is sent to the API with the new timeline, and the response is merged into Context. This preserves server-returned fields and lets the dashboard reflect the update during the current app session.
+- **Failed creates:** interaction, service request, warranty, and follow-up forms retain their entries when a POST fails. The user can retry without re-entering the form.
+- **Soft archiving:** customer and device archive actions PATCH an ISO `archivedAt` timestamp. Historical references remain; the app does not delete related records or rewrite foreign keys. Archived customers/devices are filtered from new-record selectors. Devices with unresolved requests are retired instead of archived.
+- **Sequential IDs:** service requests, warranties, and follow-ups use `REQ-`, `WAR-`, and `FLP-` IDs. The client finds the next number based on records it has loaded. Allocation is not atomic, so simultaneous clients can choose the same ID. A production backend should allocate IDs centrally and atomically.
+- **Data reset:** the Settings reset control intentionally does not reset data because several independent JSON Server requests could leave a partial reset. Render Free's runtime database is separately reinitialized from the seed on a fresh service process.
 
-At startup, `DataProvider` initializes six business collections and requests customers, devices, service requests, warranties, interactions, and follow-ups from JSON Server. It shares those collections through `useAppData()` and persists the current Context values to `localStorage`. Pages may also fetch their own collection for table loading/retry state. Successful create/update flows use returned API records to update the page and, where integrated, Context.
+## Testing and Quality
 
-Service-request status updates PATCH the server and pass the returned record to `DataContext`. The Context merges that response into the existing record, retaining server-returned fields such as timeline and relationships. Dashboard KPIs, service pipeline, warranty alerts, and recent activity derive their values from Context, so Context updates are reflected when the Dashboard is rendered in the same app session. This is client-side state synchronization, not server push or cross-client live sync.
+The project uses Jest with `jsdom`, Babel, React Testing Library, and `user-event`. The recorded verification results are **13 test suites passed and 43 tests passed**. Page-level tests mock API calls in many cases, so they verify UI behavior against mocked responses rather than against the deployed service.
 
-Notifications use collection state in the navbar rather than the business collections in `DataContext`. Theme, alert preferences, pagination preference, and the demo session also use browser `localStorage`.
+The project notes also record a JSON Server runtime API check using disposable records for collection reads, mutations, archiving, profile password retention, user lookup, and relationship retention. Those notes say the disposable records were cleaned up. This is separate from the mocked Jest tests.
 
-### Forms and failures
+The production Vite build has been verified successfully. Full live-browser end-to-end testing is not recorded as completed; automated tests and API checks do not establish browser behavior against the deployed frontend and backend together.
 
-Forms validate input before sending requests. Interactions, Service Requests, Warranty, and Follow-ups keep their modal open and preserve entered values when a create request fails; success closes the modal. Profile state and session are updated only after a successful profile PATCH. Collection pages that use `useJsonCollection` expose loading/error states and retry where provided.
+## Deployment
 
-### Archiving and relationships
+### Vercel frontend
 
-Customer/device archiving sets an ISO `archivedAt` timestamp with PATCH. It does not use the customer's `Inactive` status, remove related records, or rewrite their foreign keys. Archived records remain available for historical views and are filtered out of new-record selectors. Devices with a non-resolved service request are retired instead of archived.
+The Vite app is configured in `frontend/vercel.json`. Set the Vercel project root directory to `frontend`, build with `npm run build`, and use `dist` as the output directory. The Vercel rewrite sends app routes to `index.html` for client-side routing.
 
-### IDs
+Set `VITE_API_URL` in Vercel's Environment Variables to the Render API origin. Vite embeds this variable at build time, so redeploy after changing it. Do not put secrets in `VITE_` variables because they are exposed in the browser bundle. The actual Vercel URL is not documented in this repository; see [Live Demo](#live-demo).
 
-Service Requests, Warranties, and Follow-ups use sequential numeric IDs in the existing `REQ-`, `WAR-`, and `FLP-` formats. The generator chooses the next value after the largest matching ID found in the loaded page and Context records. This avoids collisions with records already loaded by that client, but it is not an atomic server-side allocator: concurrent clients can select the same next ID. A production backend should allocate IDs atomically.
+### Render Free JSON Server backend
 
-### Storage and limitations
+The root `render.yaml` configures a Node web service with plan `free`, root directory `frontend`, build command `npm ci`, and start command `npm run server:render`. The startup script reads the committed `frontend/db.json`, copies it into a new unique directory under the operating system's temporary directory, and starts JSON Server against that runtime copy. JSON Server binds to `0.0.0.0` and uses Render's `process.env.PORT`. The local `npm run server` command continues to use `frontend/db.json` directly.
 
-`db.json` is a JSON Server file database, not a relational or production database. Relationships are maintained by IDs in the records. `DataContext` also writes its collections to local storage, and `initialData.js` provides fallback/reset data. The Settings reset action resets client-side demo state; it is not a migration or production database reset mechanism.
+Render Free uses ephemeral storage. **Runtime changes can be lost after spin-down, restart, or redeployment; every fresh process starts from the committed seed.** No persistent disk or paid database is configured. The seed contains demo account records; do not use real credentials or sensitive data.
 
-## Testing and Verification
+## Known Limitations and Future Work
 
-The project uses Jest with the `jsdom` environment, Babel for JSX/ES module transformation, React Testing Library, and `user-event`. The API is mocked in page tests, so those tests verify UI behavior against mocked responses rather than a live browser/API session.
-
-At the latest recorded verification:
-
-- **Automated tests:** 13 suites passed, 43 tests passed.
-- **Production build:** `npm run build` completed successfully.
-- **JSON Server runtime API check:** Disposable records exercised collection GETs, create/update/archive operations, profile password retention, authentication user lookup, ID uniqueness against the current data, and historical relationship retention. Test records were cleaned up afterward.
-- **Live browser UI verification:** Not performed. API runtime checks and mocked Jest tests do not establish end-to-end behavior in a real browser.
-
-## Future Improvements
-
-- Add backend-side atomic ID allocation to remove cross-client ID races.
-- Replace demo authentication with a secure identity/session system and server-side authorization.
-- Add browser-based end-to-end tests against a running frontend and JSON Server.
-- Move from JSON Server and `db.json` to a production database with migrations, constraints, and backups.
-- Add cross-client refresh or push synchronization if multi-user live updates become a requirement.
-
-## Team
-
-The existing project notes identify these team members and areas of contribution:
-
-| Member | Documented focus |
-| --- | --- |
-| Aarzoo | Customers, Profile, testing infrastructure |
-| Khwaish | JSON Server/API setup, Devices, Interactions, Notifications |
-| Lovish | Authentication, Service Requests, Warranty, Follow-ups, routing and shared optimization |
+- **Ephemeral backend data:** Render Free does not provide persistence for the JSON Server runtime file. Move to a persistent database before depending on retained records.
+- **Authentication and authorization:** the current demo checks credentials against JSON data and has no production-grade password handling, identity provider, session security, or server-side authorization. Replace it before handling real users or data.
+- **Concurrent ID allocation:** client-side sequential IDs can collide when users create records concurrently. Move ID generation to the backend/database.
+- **JSON file database:** JSON Server does not provide relational constraints, transactional multi-collection changes, or managed migrations. Replace it with a database and migration process for production use.
+- **End-to-end verification:** add browser-based tests against a running frontend and API; the current Jest suite mostly mocks API requests.
+- **Cross-client freshness:** Context updates are local to the current client; there is no server push or automatic live synchronization between clients.
+- **Settings reset:** the reset control reports that the operation was not run; it is not a working multi-collection reset workflow.
