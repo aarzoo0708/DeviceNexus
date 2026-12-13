@@ -170,6 +170,19 @@ $env:VITE_API_URL = "http://localhost:3001"
 npm.cmd run dev
 ```
 
+### Demo Accounts (Quick Sign-In)
+
+For team testing and viva showcase, sign in using any of the 4 pre-seeded accounts in `frontend/db.json` (available via **Quick team sign-in** on `/login`, all sharing demo password **`demo123`**):
+
+| Name | Role | Email | Password |
+| --- | --- | --- | --- |
+| Alex Morgan | Service Manager | `alex.morgan@devicenexus.io` | `demo123` |
+| Sameer Verma | Senior Technician | `sameer.verma@devicenexus.io` | `demo123` |
+| Aman Gupta | Display Specialist | `aman.gupta@devicenexus.io` | `demo123` |
+| Priya Nair | Support Executive | `priya.nair@devicenexus.io` | `demo123` |
+
+> **Team note:** Please use the Quick Demo accounts above when accessing the app across teammates' machines. Accounts created via **Create Account** are saved only in your local `frontend/db.json` (or in Render's temporary copy until restart) and are not synced to other machines unless `db.json` is committed.
+
 Run tests and create a production build from `frontend/`:
 
 ```powershell
