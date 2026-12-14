@@ -108,7 +108,7 @@ DeviceNexus/
 
 - `frontend/src/components/` contains shared interface elements and module-specific forms, detail views, filters, and dashboard sections.
 - `frontend/src/pages/` contains the routed screens. Page-level Jest tests are alongside applicable pages.
-- `frontend/src/contexts/` contains shared data, authentication, and theme state providers.
+- `frontend/src/contexts/` contains shared data, authentication, and theme state providers. `DataContext` loads each business collection and notifications once, records sync state, and provides retries to all consumers.
 - `frontend/src/services/` contains the Axios API client and shared request helpers. Its base URL uses `VITE_API_URL`, falling back to `http://localhost:3001`.
 - `frontend/src/utils/` contains validation, date formatting, and sequential ID helpers. `idGenerator.test.js` tests ID generation.
 - `frontend/src/data/` contains client-side initial/fallback data.
@@ -217,7 +217,9 @@ Invoke-RestMethod http://localhost:3001/serviceRequests
 
 ## Data Integrity and Business Logic
 
-- **Context synchronization:** `DataContext` initializes customers, devices, service requests, warranties, interactions, and follow-ups from browser storage, then requests the server collections. Successful mutations update view state and Context where integrated. The current Context collections are saved to `localStorage`; this is client-side state, not cross-client synchronization.
+- **Context synchronization:** `DataContext` initializes customers, devices, service requests, warranties, interactions, follow-ups, and notifications from browser storage, then requests each server collection once. Local changes made during an initial request are merged with the server response by record ID. Failed loads are shown as unsynced saved/demo data and can be retried. Context collections are saved to `localStorage`; this is client-side state, not cross-client synchronization.
+- **Dashboard totals:** archived customers and devices are excluded from their totals. Open requests include New, Assigned, In Progress, and On Hold; Resolved is shown in the pipeline. Duplicate request IDs are counted once. Active warranties are counted by distinct device with a valid future expiry date.
+- **Follow-up status:** unfinished follow-ups with a valid due date before today display as Overdue. This display status is derived at runtime and does not rewrite the stored record; completed follow-ups remain Completed.
 - **Service request timeline:** a status update is sent to the API with the new timeline, and the response is merged into Context. This preserves server-returned fields and lets the dashboard reflect the update during the current app session.
 - **Failed creates:** interaction, service request, warranty, and follow-up forms retain their entries when a POST fails. The user can retry without re-entering the form.
 - **Soft archiving:** customer and device archive actions PATCH an ISO `archivedAt` timestamp. Historical references remain; the app does not delete related records or rewrite foreign keys. Archived customers/devices are filtered from new-record selectors. Devices with unresolved requests are retired instead of archived.
@@ -226,11 +228,11 @@ Invoke-RestMethod http://localhost:3001/serviceRequests
 
 ## Testing and Quality
 
-The project uses Jest with `jsdom`, Babel, React Testing Library, and `user-event`. The recorded verification results are **13 test suites passed and 43 tests passed**. Page-level tests mock API calls in many cases, so they verify UI behavior against mocked responses rather than against the deployed service.
+The project uses Jest with `jsdom`, Babel, React Testing Library, and `user-event`. The latest local verification completed **16 test suites and 61 tests successfully**. Page-level tests mock API calls in many cases, so they verify UI behavior against mocked responses rather than against the deployed service.
 
 The project notes also record a JSON Server runtime API check using disposable records for collection reads, mutations, archiving, profile password retention, user lookup, and relationship retention. Those notes say the disposable records were cleaned up. This is separate from the mocked Jest tests.
 
-The production Vite build has been verified successfully. Full live-browser end-to-end testing is not recorded as completed; automated tests and API checks do not establish browser behavior against the deployed frontend and backend together.
+The production Vite build and ESLint checks have been verified successfully. Full live-browser end-to-end testing is not recorded as completed; automated tests and API checks do not establish browser behavior against the deployed frontend and backend together.
 
 ## Deployment
 
@@ -239,6 +241,8 @@ The production Vite build has been verified successfully. Full live-browser end-
 The Vite app is configured in `frontend/vercel.json`. Set the Vercel project root directory to `frontend`, build with `npm run build`, and use `dist` as the output directory. The Vercel rewrite sends app routes to `index.html` for client-side routing.
 
 Set `VITE_API_URL` in Vercel's Environment Variables to the Render API origin. Vite embeds this variable at build time, so redeploy after changing it. Do not put secrets in `VITE_` variables because they are exposed in the browser bundle. The actual Vercel URL is not documented in this repository; see [Live Demo](#live-demo).
+
+The Vercel dashboard environment could not be inspected from the repository. Before a deployment, manually confirm that `VITE_API_URL` is set to the Render API origin for the target Vercel environment; without it, the frontend uses the localhost development fallback.
 
 ### Render Free JSON Server backend
 
@@ -249,7 +253,7 @@ Render Free uses ephemeral storage. **Runtime changes can be lost after spin-dow
 ## Known Limitations and Future Work
 
 - **Ephemeral backend data:** Render Free does not provide persistence for the JSON Server runtime file. Move to a persistent database before depending on retained records.
-- **Authentication and authorization:** the current demo checks credentials against JSON data and has no production-grade password handling, identity provider, session security, or server-side authorization. Replace it before handling real users or data.
+- **Authentication and authorization (DEMO ONLY):** the current demo checks credentials against JSON data in the browser, stores password values in JSON Server, trusts a localStorage session flag for route access, and has no server-side authorization. It is not production-secure. A future secure version requires a custom authenticated backend or identity provider, server-side password hashing and credential verification, secure session cookies or an equivalent token/session design, authorization middleware on every protected API operation, rate limiting, and server-enforced unique email registration. Do not use real user credentials or customer data with the current demo.
 - **Concurrent ID allocation:** client-side sequential IDs can collide when users create records concurrently. Move ID generation to the backend/database.
 - **JSON file database:** JSON Server does not provide relational constraints, transactional multi-collection changes, or managed migrations. Replace it with a database and migration process for production use.
 - **End-to-end verification:** add browser-based tests against a running frontend and API; the current Jest suite mostly mocks API requests.
